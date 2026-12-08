@@ -179,7 +179,7 @@ function MasterForm({ master, onClose, onDone }: { master: AdminCopyMaster | nul
               <select className="cp-input" value={userId} onChange={(e) => setUserId(e.target.value)}>
                 <option value="">{candidates === null ? 'A carregar…' : candidates.length ? 'Escolher…' : 'Nenhum disponível'}</option>
                 {candidates?.map((c) => (
-                  <option key={c.userId} value={c.userId}>{c.fullName || c.email} ({c.accountType}, {c.accountId})</option>
+                  <option key={c.userId} value={c.userId}>{c.fullName || c.email} ({c.accountType}, {c.accountId}){(c as { promotions?: number }).promotions ? ` — ${(c as { promotions?: number }).promotions}× promovido` : ''}</option>
                 ))}
               </select>
             </label>
