@@ -387,6 +387,7 @@ export default function CopyTradePage() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [fails, setFails] = useState(0) // 429 seguidos → aumenta o intervalo
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [followTarget, setFollowTarget] = useState<CopyMasterCard | null>(null)
@@ -402,8 +403,14 @@ export default function CopyTradePage() {
     try {
       setPanel(await api.getCopyPanel())
       setLoadError(null)
+      setFails(0)
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) return sessionExpired()
+      if (e instanceof HttpError && e.status === 429) {
+        setFails((f) => Math.min(f + 1, 4))
+        if (!silent) setLoadError('Muitos pedidos ao servidor. A tentar de novo dentro de instantes.')
+        return
+      }
       if (!silent) setLoadError(errText(e, 'Não foi possível carregar o painel.'))
     } finally {
       setLoading(false)
@@ -417,7 +424,7 @@ export default function CopyTradePage() {
   }, [isLocalAuthenticated, navigate, load])
 
   // Actualização automática (intervalo do backend), parada com o separador escondido.
-  const delay = panel?.refreshAfterMs ?? 15000
+  const delay = (panel?.refreshAfterMs ?? 15000) * 2 ** fails
   useEffect(() => {
     const id = setInterval(() => { if (!document.hidden) load(true) }, delay)
     return () => clearInterval(id)
