@@ -1,15 +1,21 @@
-// src/components/AdminCopyPanel.tsx — Admin: gestão do Copy Trade (completo)
-import { useCallback, useEffect, useState } from 'react'
-import { TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash, TbShieldCheck } from 'react-icons/tb'
+// src/components/AdminCopyPanel.tsx — Admin: gestão do Copy Trade
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash,
+  TbShieldCheck, TbHistory, TbPlugConnectedX, TbChevronUp, TbChevronDown,
+  TbUsers, TbBroadcast, TbX, TbAlertTriangle,
+} from 'react-icons/tb'
 import { api } from '../lib/api'
 import type { AdminCopyMaster, AdminCopyCandidate } from '../lib/api'
 import AdminSystemPanel from '../pages/AdminSystemPanel'
 import '../styles/copy.css'
+import '../styles/copy-admin.css'
 
 const errText = (e: unknown, f: string) => (e instanceof Error && e.message ? e.message : f)
 const money = (n: number | null) =>
   n == null ? '—' : `${n > 0 ? '+' : ''}${n.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const when = (ts: number | null) => (ts ? new Date(ts).toLocaleString('pt-PT') : 'sem operações')
+const clock = (ts: number) => new Date(ts).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
 // vazio → null; texto inválido → NaN
 const toNum = (s: string) => (s.trim() === '' ? null : Number(s.trim().replace(',', '.')))
@@ -21,6 +27,9 @@ function engineCount(x: unknown): number | null {
 }
 
 type Modal = { master: AdminCopyMaster | null } | null
+type Confirm = { title: string; text: string; label: string; onYes: () => void } | null
+type LogKind = 'ok' | 'warn' | 'bad'
+type LogEntry = { id: number; ts: number; kind: LogKind; text: string }
 
 export default function AdminCopyPanel() {
   const [masters, setMasters] = useState<AdminCopyMaster[]>([])
@@ -29,6 +38,14 @@ export default function AdminCopyPanel() {
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [modal, setModal] = useState<Modal>(null)
+  const [confirm, setConfirm] = useState<Confirm>(null)
+  const [open, setOpen] = useState(true)
+
+  // Registo de acções desta sessão. Vive só em memória: ao recarregar a página começa vazio.
+  const [log, setLog] = useState<LogEntry[]>([])
+  const addLog = useCallback((kind: LogKind, text: string) => {
+    setLog((prev) => [{ id: Date.now() + Math.random(), ts: Date.now(), kind, text }, ...prev].slice(0, 50))
+  }, [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -46,80 +63,212 @@ export default function AdminCopyPanel() {
 
   useEffect(() => { load() }, [load])
 
-  const act = async (id: string, fn: () => Promise<unknown>) => {
+  const act = async (id: string, okMsg: string, fn: () => Promise<unknown>, kind: LogKind = 'ok') => {
     setBusyId(id)
     try {
       await fn()
+      addLog(kind, okMsg)
       await load()
     } catch (err) {
-      setError(errText(err, 'Não foi possível concluir a acção.'))
+      const msg = errText(err, 'Não foi possível concluir a acção.')
+      setError(msg)
+      addLog('bad', `${okMsg} — falhou: ${msg}`)
     } finally {
       setBusyId(null)
     }
   }
 
-  const remove = (m: AdminCopyMaster) => {
-    if (window.confirm(`Remover ${m.displayName}? Os ${m.followers} seguidor(es) deixam de copiar.`)) {
-      act(m.id, () => api.deleteCopyMaster(m.id))
-    }
-  }
+  const askRemove = (m: AdminCopyMaster) =>
+    setConfirm({
+      title: `Remover ${m.displayName}?`,
+      text: `Os ${m.followers} seguidor(es) deixam de copiar este trader. Esta acção não pode ser desfeita.`,
+      label: 'Remover',
+      onYes: () => act(m.id, `${m.displayName} removido`, () => api.deleteCopyMaster(m.id), 'warn'),
+    })
+
+  const toggle = (m: AdminCopyMaster) =>
+    act(m.id, `${m.displayName} ${m.active ? 'pausado' : 'activado'}`, () => api.updateCopyMaster(m.id, { active: !m.active }))
+
+  const activeMasters = useMemo(() => masters.filter((m) => m.active), [masters])
+  const totalFollowers = useMemo(() => masters.reduce((s, m) => s + m.followers, 0), [masters])
+
+  // "Desconectar": pára a cópia de todos os traders activos (sem os apagar)
+  const askPauseAll = () =>
+    setConfirm({
+      title: 'Pausar todos os traders?',
+      text: `${activeMasters.length} trader(s) activo(s) deixam de ser copiados. Podes reactivá-los um a um.`,
+      label: 'Pausar todos',
+      onYes: () =>
+        act('all', `${activeMasters.length} trader(s) pausados`, () =>
+          Promise.all(activeMasters.map((m) => api.updateCopyMaster(m.id, { active: false }))), 'warn'),
+    })
 
   return (
     <>
-      <div className="card cp-desk" style={{ padding: 18, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <strong style={{ color: 'var(--white)', fontSize: 18, flex: 1 }} className="cp-title"><TbShieldCheck size={22} /> Mesa de Copy Trade</strong>
-          <button className="btn-ghost" style={{ padding: '8px 12px' }} onClick={load} disabled={loading}><TbRefresh size={16} /> Actualizar</button>
-          <button className="btn-primary" style={{ padding: '8px 14px' }} onClick={() => setModal({ master: null })}><TbUserPlus size={16} /> Promover trader</button>
-        </div>
+      <section className="card cpa">
+        {/* ── Cabeçalho ── */}
+        <header className="cpa-head">
+          <h2 className="cpa-title"><TbShieldCheck size={22} /> Mesa de Copy Trade</h2>
+          <div className="cpa-head-actions">
+            <button className="btn-ghost cpa-btn" onClick={load} disabled={loading} aria-label="Actualizar">
+              <TbRefresh size={16} className={loading ? 'cpa-spin' : undefined} />
+              <span className="cp-hide-sm">Actualizar</span>
+            </button>
+            <button className="btn-primary cpa-btn" onClick={() => setModal({ master: null })}>
+              <TbUserPlus size={16} /> <span>Promover</span>
+            </button>
+            <button
+              className="btn-ghost cpa-btn cpa-icon"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-label={open ? 'Recolher painel' : 'Expandir painel'}
+            >
+              {open ? <TbChevronUp size={18} /> : <TbChevronDown size={18} />}
+            </button>
+          </div>
+        </header>
 
-        <div className="cp-kpis">
-          <div className="card cp-kpi"><span>Traders mestre</span><strong>{masters.length}</strong><small>{masters.filter((m) => m.active).length} activos</small></div>
-          <div className="card cp-kpi"><span>Seguidores</span><strong>{masters.reduce((s, m) => s + m.followers, 0)}</strong><small>no total</small></div>
-          <div className="card cp-kpi cp-kpi--wide"><span>Motor de cópia</span><strong>{engine ?? '—'}</strong><small>traders a serem escutados</small></div>
-        </div>
+        {open && (
+          <>
+            {error && (
+              <div className="cp-msg cp-msg--error" role="alert">
+                <TbAlertTriangle size={16} />
+                <span style={{ flex: 1 }}>{error}</span>
+                <button className="cpa-x" onClick={() => setError(null)} aria-label="Fechar aviso"><TbX size={14} /></button>
+              </div>
+            )}
 
-        {error && <p className="cp-form-err">{error}</p>}
-        {loading && !masters.length && <p className="cp-faint">A carregar…</p>}
-        {!loading && !error && !masters.length && <div className="cp-empty">Ainda não há traders mestre.</div>}
+            {/* ── Indicadores ── */}
+            <div className="cp-kpis">
+              <div className="card cp-kpi"><span>Traders mestre</span><strong>{masters.length}</strong><small>{activeMasters.length} activos</small></div>
+              <div className="card cp-kpi"><span>Seguidores</span><strong>{totalFollowers}</strong><small>no total</small></div>
+              <div className="card cp-kpi cp-kpi--wide"><span>Motor de cópia</span><strong>{engine ?? '—'}</strong><small>traders a serem escutados</small></div>
+            </div>
 
-        <div className="cp-masters">
-          {masters.map((m) => (
-            <div key={m.id} className="card cp-master">
-              <div className="cp-master-head">
-                <span className="cp-rank">#{m.position}</span>
-                <div className="cp-master-name"><strong>{m.displayName}</strong><span style={{ overflowWrap: 'anywhere' }}>{m.email}</span></div>
+            {/* ── Perfis de trader mestre ── */}
+            <div>
+              <div className="cp-block-title">
+                <h3 className="cpa-sub"><TbUsers size={16} /> Perfis de trader mestre</h3>
+                <small>{masters.length}</small>
               </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <span className={`cp-tag cp-tag--${m.accountType === 'real' ? 'real' : 'demo'}`}>{m.accountType === 'real' ? 'Real' : 'Demo'}</span>
-                <span className={`cp-tag cp-tag--${m.active ? 'ok' : 'bad'}`}>{m.active ? 'Activo' : 'Pausado'}</span>
-                {m.status === 'pat_invalid' && <span className="cp-tag cp-tag--bad">PAT inválido</span>}
-              </div>
-              <div className="cp-master-stats">
-                <div className="cp-stat"><span>Confiança</span><strong>{m.confidence == null ? '—' : `${m.confidence}%`}</strong></div>
-                <div className="cp-stat"><span>Lucro somado</span><strong className={(m.profitTotal ?? 0) < 0 ? 'cp-neg' : 'cp-pos'}>{money(m.profitTotal)}</strong></div>
-                <div className="cp-stat"><span>Seguidores</span><strong>{m.followers}</strong></div>
-              </div>
-              <p className="cp-faint">Conta {m.accountId}. Cópias: {m.copiedTrades}. Última: {when(m.lastTradeAt)}</p>
-              <div className="cp-follow-actions">
-                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => setModal({ master: m })}><TbPencil size={15} /> Editar</button>
-                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => act(m.id, () => api.updateCopyMaster(m.id, { active: !m.active }))}>{m.active ? <TbPlayerPause size={15} /> : <TbPlayerPlay size={15} />} {m.active ? 'Pausar' : 'Activar'}</button>
-                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => remove(m)} style={{ color: 'var(--red-hi)' }}><TbTrash size={15} /> Remover</button>
+
+              {loading && !masters.length && <p className="cp-faint">A carregar…</p>}
+              {!loading && !error && !masters.length && <div className="cp-empty">Ainda não há traders mestre. Usa “Promover” para adicionar o primeiro.</div>}
+
+              <div className="cp-masters">
+                {masters.map((m) => {
+                  const busy = busyId === m.id || busyId === 'all'
+                  return (
+                    <article key={m.id} className={`card cp-master${m.active ? '' : ' cpa-paused'}`}>
+                      <div className="cp-master-head">
+                        <span className={`cp-rank${m.position <= 3 ? ' cp-rank--top' : ''}`}>#{m.position}</span>
+                        <div className="cp-master-name">
+                          <strong>{m.displayName}</strong>
+                          <span className="cpa-wrap">{m.email}</span>
+                        </div>
+                      </div>
+
+                      <div className="cpa-tags">
+                        <span className={`cp-tag cp-tag--${m.accountType === 'real' ? 'real' : 'demo'}`}>{m.accountType === 'real' ? 'Real' : 'Demo'}</span>
+                        <span className={`cp-tag cp-tag--${m.active ? 'ok' : 'bad'}`}>{m.active ? 'Activo' : 'Pausado'}</span>
+                        {m.status === 'pat_invalid' && <span className="cp-tag cp-tag--bad">PAT inválido</span>}
+                      </div>
+
+                      <div className="cp-master-stats">
+                        <div className="cp-stat"><span>Confiança</span><strong>{m.confidence == null ? '—' : `${m.confidence}%`}</strong></div>
+                        <div className="cp-stat"><span>Lucro somado</span><strong className={(m.profitTotal ?? 0) < 0 ? 'cp-neg' : 'cp-pos'}>{money(m.profitTotal)}</strong></div>
+                        <div className="cp-stat"><span>Seguidores</span><strong>{m.followers}</strong></div>
+                      </div>
+
+                      <p className="cp-faint">Conta {m.accountId} · {m.copiedTrades} cópias · última: {when(m.lastTradeAt)}</p>
+
+                      <div className="cpa-actions">
+                        <button className="btn-ghost cpa-btn" disabled={busy} onClick={() => setModal({ master: m })}>
+                          <TbPencil size={15} /> Editar
+                        </button>
+                        <button className="btn-ghost cpa-btn" disabled={busy} onClick={() => toggle(m)}>
+                          {m.active ? <TbPlayerPause size={15} /> : <TbPlayerPlay size={15} />} {m.active ? 'Pausar' : 'Activar'}
+                        </button>
+                        <button className="btn-ghost cpa-btn cpa-danger" disabled={busy} onClick={() => askRemove(m)}>
+                          <TbTrash size={15} /> Remover
+                        </button>
+                      </div>
+                    </article>
+                  )
+                })}
               </div>
             </div>
-          ))}
-        </div>
 
-        {modal && <MasterForm master={modal.master} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />}
-      </div>
+            {/* ── Histórico de operações (sessão actual) ── */}
+            <div>
+              <div className="cp-block-title">
+                <h3 className="cpa-sub"><TbHistory size={16} /> Histórico de operações</h3>
+                <button className="btn-ghost cpa-btn cpa-btn--sm" onClick={() => setLog([])} disabled={!log.length}>
+                  <TbTrash size={14} /> Limpar
+                </button>
+              </div>
+
+              {log.length === 0 ? (
+                <div className="cp-empty">Sem operações nesta sessão. O histórico começa vazio sempre que a página é carregada.</div>
+              ) : (
+                <ul className="cpa-log">
+                  {log.map((l) => (
+                    <li key={l.id} className={`cpa-log-item cpa-log--${l.kind}`}>
+                      <time>{clock(l.ts)}</time>
+                      <span>{l.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* ── Zona de ações ── */}
+            <div className="cpa-zone">
+              <div>
+                <strong><TbBroadcast size={15} /> Controlo geral</strong>
+                <p className="cp-faint">Pausa a cópia de todos os traders de uma vez. Os perfis e seguidores mantêm-se.</p>
+              </div>
+              <button className="btn-ghost cpa-btn cpa-danger" onClick={askPauseAll} disabled={!activeMasters.length || busyId === 'all'}>
+                <TbPlugConnectedX size={16} /> Pausar todos
+              </button>
+            </div>
+          </>
+        )}
+
+        {modal && <MasterForm master={modal.master} onClose={() => setModal(null)} onDone={(msg) => { setModal(null); addLog('ok', msg); load() }} />}
+        {confirm && (
+          <ConfirmDialog
+            {...confirm}
+            onCancel={() => setConfirm(null)}
+            onConfirm={() => { const fn = confirm.onYes; setConfirm(null); fn() }}
+          />
+        )}
+      </section>
 
       <AdminSystemPanel />
     </>
   )
 }
 
+function ConfirmDialog({ title, text, label, onCancel, onConfirm }: {
+  title: string; text: string; label: string; onCancel: () => void; onConfirm: () => void
+}) {
+  return (
+    <div className="glass-overlay" role="alertdialog" aria-modal="true" aria-labelledby="cpa-confirm-title">
+      <div className="glass-sheet" style={{ maxWidth: 400 }}>
+        <div className="glass-sheet-header"><strong id="cpa-confirm-title" style={{ color: 'var(--white)' }}>{title}</strong></div>
+        <div className="cp-modal-body"><p className="cp-muted">{text}</p></div>
+        <div className="cp-modal-actions">
+          <button className="btn-ghost" onClick={onCancel}>Cancelar</button>
+          <button className="btn-primary cpa-confirm-yes" onClick={onConfirm}>{label}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // Promover (master = null) ou editar
-function MasterForm({ master, onClose, onDone }: { master: AdminCopyMaster | null; onClose: () => void; onDone: () => void }) {
+function MasterForm({ master, onClose, onDone }: { master: AdminCopyMaster | null; onClose: () => void; onDone: (msg: string) => void }) {
   const [candidates, setCandidates] = useState<AdminCopyCandidate[] | null>(null)
   const [userId, setUserId] = useState('')
   const [name, setName] = useState(master?.displayName ?? '')
@@ -156,7 +305,7 @@ function MasterForm({ master, onClose, onDone }: { master: AdminCopyMaster | nul
     try {
       if (master) await api.updateCopyMaster(master.id, data)
       else await api.createCopyMaster({ userId, ...data })
-      onDone()
+      onDone(master ? `${master.displayName} actualizado` : 'Novo trader mestre promovido')
     } catch (e) {
       setErr(errText(e, 'Não foi possível guardar.'))
       setSaving(false)
