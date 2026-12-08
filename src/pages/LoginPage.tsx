@@ -77,13 +77,15 @@ export default function LoginPage() {
   const [showTerms, setShowTerms] = useState(false)
 
   // Fonte única de verdade para "o que acontece quando há sessão local":
-  //   - termos já aceites  -> segue para /connect-deriv
+  //   - termos já aceites  -> segue para /escolher (Trade Bot ou Copy Trade)
   //   - termos por aceitar -> mostra o modal
+  // O ecrã /escolher decide o resto: se o utilizador já escolheu uma área
+  // antes, segue direto para ela (Trade Bot → /dashboard ou /connect-deriv,
+  // Copy Trade → /copy-trade).
   useEffect(() => {
     if (isLocalLoading || !isLocalAuthenticated) return
     if (termsAlreadyAccepted()) {
-      // Sessão Deriv ativa (ou recuperada no login) → direto ao dashboard.
-      navigate(localStorage.getItem('token') ? '/dashboard' : '/connect-deriv', { replace: true })
+      navigate('/escolher', { replace: true })
     } else {
       setShowTerms(true)
     }
@@ -124,7 +126,7 @@ export default function LoginPage() {
   const handleAcceptTerms = () => {
     try { localStorage.setItem(TERMS_ACCEPTED_KEY, '1') } catch { /* ignora */ }
     setShowTerms(false)
-    navigate(localStorage.getItem('token') ? '/dashboard' : '/connect-deriv', { replace: true })
+    navigate('/escolher', { replace: true })
   }
 
   const handleDeclineTerms = () => {
