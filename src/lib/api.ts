@@ -207,6 +207,128 @@ async function fetchWithLocalAuth(endpoint: string, options: RequestInit = {}) {
   return response.json()
 }
 
+// ── Copy Trade ───────────────────────────────────────────────
+// O painel é definido no backend (GET /api/copy/panel); o frontend só desenha.
+
+export type AppMode = 'copy_trader' | 'trade_bot'
+export type CopyStep = 'pat_required' | 'pat_invalid' | 'choose_master' | 'following' | 'master'
+
+export interface CopyMasterCard {
+  id: string
+  displayName: string
+  position: number
+  confidence: number | null
+  profitTotal: number | null
+  currency: string
+  accountType: string
+  followers: number
+  copiedTrades: number
+  lastTradeAt: number | null
+}
+
+export interface CopyTrade {
+  at: number
+  contractType: string
+  symbol: string
+  stake: number
+  contractId: number | null
+  status: 'open' | 'won' | 'lost' | 'failed'
+  profit: number | null
+  error: string | null
+}
+
+export interface CopyPanel {
+  success: boolean
+  generatedAt: number
+  refreshAfterMs: number
+  step: CopyStep
+  user: { name: string; email: string }
+  account: {
+    accountId: string
+    accountType: string
+    currency: string
+    balance: number | null
+    patLast4: string
+    patStatus: 'valid' | 'invalid'
+  } | null
+  following: {
+    master: CopyMasterCard
+    masterAvailable: boolean
+    stakeMode: 'mirror' | 'fixed'
+    stake: number | null
+    since: number
+    waitingFirstCopy: boolean
+  } | null
+  masterView: {
+    masterId: string
+    displayName: string
+    position: number
+    active: boolean
+    status: string
+    followers: number
+    copiedTrades: number
+    lastTradeAt: number | null
+  } | null
+  summary: {
+    copies: number
+    executed: number
+    failed: number
+    open: number
+    wins: number
+    losses: number
+    winRate: number | null
+    stakeTotal: number
+    profit: number | null
+  } | null
+  recent: CopyTrade[]
+  masters: CopyMasterCard[]
+  messages: Array<{ level: 'info' | 'success' | 'warning' | 'error'; text: string }>
+  actions: Array<{ id: string; label: string; method: string; path: string; confirm?: string }>
+}
+
+export interface CopyHistoryEntry {
+  at: number
+  masterId: string
+  masterContractId: number
+  contractType: string
+  symbol: string
+  stake: number
+  ok: boolean
+  contractId?: number
+  error?: string
+}
+
+export interface CopyAccountOption {
+  account_id: string
+  account_type: 'demo' | 'real'
+  currency: string
+}
+
+// Erro com o `code` do backend (PAT_REQUIRED, ACCOUNT_REQUIRED...) e,
+// quando o PAT tem várias contas, a lista para o utilizador escolher.
+export class CopyApiError extends HttpError {
+  code?: string
+  accounts?: CopyAccountOption[]
+  constructor(message: string, status: number, code?: string, accounts?: CopyAccountOption[]) {
+    super(message, status)
+    this.name = 'CopyApiError'
+    this.code = code
+    this.accounts = accounts
+  }
+}
+
+async function copyRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const token = getLocalToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) headers['x-local-authorization'] = `Bearer ${token}`
+  const res = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new CopyApiError(extractErrorMessage(body, res.status), res.status, body?.code, body?.accounts)
+  }
+  return body as T
+}
+
 const LOCAL_STRATEGIES: Strategy[] = [
   { id: '1', name: 'Gpt5.4', description: 'Estratégia principal', isActive: true },
   { id: '2', name: 'Martingale Pro', description: 'Estratégia de recuperação', isActive: false },
@@ -401,6 +523,36 @@ export const api = {
     } catch {
       return { isAdmin: false }
     }
+  },
+
+  // ── Área escolhida depois do login ────────────────────────
+  async setMode(mode: AppMode | null): Promise<{ success: boolean; mode: AppMode | null }> {
+    return copyRequest('/api/auth/mode', { method: 'PUT', body: JSON.stringify({ mode }) })
+  },
+
+  // ── Copy Trade ────────────────────────────────────────────
+  async getCopyPanel(): Promise<CopyPanel> {
+    return copyRequest('/api/copy/panel')
+  },
+
+  async saveCopyPat(token: string, accountId?: string): Promise<{ success: boolean }> {
+    return copyRequest('/api/copy/pat', { method: 'POST', body: JSON.stringify({ token, accountId }) })
+  },
+
+  async deleteCopyPat(): Promise<{ success: boolean }> {
+    return copyRequest('/api/copy/pat', { method: 'DELETE' })
+  },
+
+  async followMaster(masterId: string, stake: number | null): Promise<{ success: boolean }> {
+    return copyRequest('/api/copy/follow', { method: 'POST', body: JSON.stringify({ masterId, stake }) })
+  },
+
+  async unfollowMaster(): Promise<{ success: boolean }> {
+    return copyRequest('/api/copy/unfollow', { method: 'POST' })
+  },
+
+  async getCopyHistory(limit = 100): Promise<{ success: boolean; history: CopyHistoryEntry[] }> {
+    return copyRequest(`/api/copy/history?limit=${limit}`)
   },
 
   async getAccountLabels(): Promise<AccountLabels> {
