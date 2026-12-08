@@ -208,6 +208,27 @@ function AccountBlock({ account }: { account: NonNullable<CopyPanel['account']> 
   )
 }
 
+function AccountSwitch({ options, current, onPick }: {
+  options: NonNullable<CopyPanel['accountOptions']>; current: string; onPick: (a: CopyAccountOption) => void
+}) {
+  return (
+    <div className="card cp-block">
+      <div className="cp-block-title"><h2>Conta de operação</h2></div>
+      <p className="cp-faint cp-mb">Os seguidores copiam a conta seleccionada. Trocar não remove seguidores nem pede o PAT de novo.</p>
+      <div className="cp-choices">
+        {options.map((a) => (
+          <button type="button" key={a.account_id}
+            className={`cp-choice${a.account_id === current ? ' is-on' : ''}`}
+            onClick={() => { if (a.account_id !== current) onPick(a) }}>
+            <i className="cp-radio" />
+            <div><strong>{a.account_id}</strong><span>{a.account_type === 'real' ? 'Conta real' : 'Conta demo'} · {a.balance == null ? '—' : nf(a.balance)} {a.currency}</span></div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function ActionsBlock({ onUnfollow, onDisconnect, onLeave }: {
   onUnfollow?: () => void; onDisconnect?: () => void; onLeave: () => void
 }) {
@@ -466,6 +487,11 @@ export default function CopyTradePage() {
       text: confirmText('remove_pat', 'Desconectar a conta Deriv? O PAT é removido e deixas de copiar operações.'),
       run: () => api.deleteCopyPat(),
     })
+  const askSwitchAccount = (a: CopyAccountOption) =>
+    setConfirm({
+      text: `${confirmText('switch_account', 'Trocar a conta de operação?')} (${a.account_id} · ${a.account_type === 'real' ? 'Real' : 'Demo'})`,
+      run: () => api.switchCopyAccount(a.account_id),
+    })
   const askUnfollow = () =>
     setConfirm({ text: confirmText('unfollow', 'Parar de copiar este trader?'), run: () => api.unfollowMaster() })
 
@@ -609,6 +635,9 @@ export default function CopyTradePage() {
                 </div>
                 <aside className="cp-side">
                   <AccountBlock account={panel.account} />
+                  {panel.accountOptions && panel.accountOptions.length > 1 && (
+                    <AccountSwitch options={panel.accountOptions} current={panel.account.accountId} onPick={askSwitchAccount} />
+                  )}
                   <ActionsBlock onLeave={leave} />
                 </aside>
               </div>
