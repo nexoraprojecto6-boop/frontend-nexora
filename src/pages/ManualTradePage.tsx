@@ -7,7 +7,8 @@ import { useTrading } from '../context/TradingContext'
 import { useAuth } from '../context/AuthContext'
 import { useLoader } from '../context/LoaderContext'
 import { manual, useManual, type ContractType, type TradeParams } from '../manual/manualStore'
-import { PriceChart } from '../manual/PriceChart'
+import { ProChart } from '../manual/ProChart'
+import { History, useTickSeq, useTradeLog } from '../manual/tradeLog'
 import '../manual/manual.css'
 
 const MODES: { label: string; types: ContractType[]; names: string[] }[] = [
@@ -38,9 +39,21 @@ function ManualTrade() {
 
   useEffect(() => { hide(); manual.enter(); return () => manual.leave() }, []) // eslint-disable-line
 
+  const tick = useTickSeq(m.prices, m.symbol)
+  const log = useTradeLog(m.open, m.result)
+
   const buy = (type: ContractType) => {
     const p: TradeParams = { stake, duration: dur, durationUnit: unit }
     if (isTouch) p.barrier = off
+    const entry = m.prices[m.prices.length - 1]
+    const offset = parseFloat(off)
+    const seconds = unit === 'm' ? dur * 60 : dur
+    if (entry != null) log.prepare({
+      entry, label: TYPE_LABEL[type], up: type === 'CALL' || type === 'ONETOUCH',
+      barrier: !isTouch ? null : /^[+-]/.test(off) ? entry + offset : offset,
+      seq: tick.seq, epoch: tick.epoch,
+      ticks: unit === 'ticks' ? dur : Math.round(seconds / (m.symbol.startsWith('1HZ') ? 1 : 2)),
+    })
     manual.buy(type, p)
   }
 
@@ -89,7 +102,8 @@ function ManualTrade() {
             <span>{list.find((x) => x.symbol === m.symbol)?.name ?? m.symbol}</span>
             <b className="num">{spot != null ? spot.toFixed(m.pip) : '—'}</b>
           </div>
-          <PriceChart prices={m.prices} pip={m.pip} barrier={barrier} />
+          <ProChart key={m.symbol} prices={m.prices} pip={m.pip} seq={tick.seq} barrier={barrier}
+            marks={log.marks.filter((x) => x.symbol === m.symbol && x.epoch === tick.epoch)} />
         </section>
 
         <aside className="card mt-panel">
@@ -147,6 +161,7 @@ function ManualTrade() {
           ))}
         </section>
       )}
+      <History rows={log.rows} remove={log.remove} clear={log.clear} />
     </div>
   )
 }
