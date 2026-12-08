@@ -1,9 +1,12 @@
 /* ============================================================
-   NEXORA — Copy Trade + escolha de área
+   NEXORA — Copy Trade (utilizador + admin) + escolha de área
    Usa só os tokens de index.css. Mobile primeiro (320px+).
+   Índice: 1 Página · 2 Blocos · 3 Botões · 4 Avisos · 5 Etiquetas
+           6 Conta · 7 KPIs · 8 Traders · 9 Histórico · 10 Formulários
+           11 Janelas · 12 Escolha de área · 13 Utilitários · 14 Responsivo
    ============================================================ */
 
-/* ── Estrutura da página ── */
+/* ── 1. Página ── */
 .cp-page { min-height: 100dvh; background: var(--bg); }
 
 .cp-header {
@@ -21,31 +24,41 @@
 .cp-header-title strong { font-family: var(--font-display); font-size: 15px; color: var(--white); }
 .cp-header-title span { font-size: 11px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-header .btn-ghost { padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; }
-.cp-hide-sm { display: none; }
 
 .cp-wrap {
   max-width: 1180px; margin: 0 auto;
   padding: 12px 12px calc(32px + var(--safe-bottom));
   display: flex; flex-direction: column; gap: 12px;
 }
-
 .cp-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .cp-main, .cp-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
-/* ── Blocos ── */
+.cp-loading { display: flex; justify-content: center; padding: 48px; }
+.cp-spinner { width: 32px; height: 32px; border: 2px solid var(--blue-hi); border-top-color: transparent; border-radius: 50%; }
+.cp-spin { animation: spin .8s linear infinite; }
+
+/* ── 2. Blocos ── */
 .cp-block { padding: 14px; }
-.cp-block-title {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  margin-bottom: 12px;
-}
+.cp-block-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.cp-block-title--flush { margin-bottom: 0; }
 .cp-block-title h2 { font-size: 15px; color: var(--white); }
+.cp-block-title h2.cp-h-lg { font-size: 16px; }
 .cp-block-title small { color: var(--text-faint); font-size: 12px; }
+.cp-title { display: flex; align-items: center; gap: 8px; }
 .cp-muted { color: var(--text-dim); font-size: 13px; line-height: 1.55; }
 .cp-faint { color: var(--text-faint); font-size: 12px; }
 .cp-pos { color: var(--green); }
 .cp-neg { color: var(--red-hi); }
 
-/* ── Avisos do backend ── */
+/* ── 3. Botões ── */
+.cp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; font-size: 13px; font-weight: 600; }
+.cp-btn:disabled { opacity: .5; cursor: not-allowed; }
+.cp-btn--sm { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.cp-btn--danger { color: var(--red-hi); }
+.cp-actions { display: flex; flex-direction: column; gap: 8px; }
+.cp-tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ── 4. Avisos ── */
 .cp-msgs { display: flex; flex-direction: column; gap: 8px; }
 .cp-msg {
   display: flex; gap: 10px; align-items: flex-start;
@@ -63,7 +76,7 @@
 .cp-msg--error   { border-left-color: var(--red-hi); background: var(--red-dim); }
 .cp-msg--error svg { color: var(--red-hi); }
 
-/* ── Etiquetas ── */
+/* ── 5. Etiquetas ── */
 .cp-tag {
   display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 8px; font-size: 11px; font-weight: 600;
@@ -76,14 +89,14 @@
 .cp-tag--bad  { color: var(--red-hi); border-color: rgba(246, 70, 93, 0.4); background: var(--red-dim); }
 .cp-tag--wait { color: var(--blue-hi); border-color: rgba(79, 139, 255, 0.4); }
 
-/* ── Conta ── */
+/* ── 6. Conta ── */
 .cp-account-bal { font-family: var(--font-mono); font-size: 26px; font-weight: 600; color: var(--white); letter-spacing: -0.02em; margin: 6px 0 12px; }
 .cp-account-bal small { font-size: 13px; color: var(--text-faint); font-weight: 500; margin-left: 6px; }
 .cp-kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
-.cp-kv span:first-child { color: var(--text-faint); }
-.cp-kv span:last-child { color: var(--text); font-family: var(--font-mono); text-align: right; overflow-wrap: anywhere; }
+.cp-kv > span:first-child { color: var(--text-faint); }
+.cp-kv > span:last-child { color: var(--text); font-family: var(--font-mono); text-align: right; overflow-wrap: anywhere; }
 
-/* ── Indicadores (KPIs) ── */
+/* ── 7. Indicadores ── */
 .cp-kpis { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cp-kpi { padding: 12px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cp-kpi span { font-size: 12px; color: var(--text-faint); }
@@ -91,7 +104,7 @@
 .cp-kpi small { font-size: 11px; color: var(--text-faint); }
 .cp-kpi--wide { grid-column: span 2; }
 
-/* ── Traders mestre ── */
+/* ── 8. Traders mestre ── */
 .cp-masters { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
 .cp-master { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cp-master--current { border-color: rgba(79, 139, 255, 0.55); }
@@ -106,7 +119,7 @@
 .cp-rank--top { color: var(--amber); border-color: rgba(240, 185, 11, 0.5); }
 .cp-master-name { min-width: 0; flex: 1; }
 .cp-master-name strong { display: block; color: var(--white); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cp-master-name span { font-size: 12px; color: var(--text-faint); }
+.cp-master-name span { font-size: 12px; color: var(--text-faint); overflow-wrap: anywhere; }
 
 .cp-conf-top { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-faint); margin-bottom: 5px; }
 .cp-conf-top b { font-family: var(--font-mono); color: var(--text); font-weight: 600; }
@@ -118,13 +131,12 @@
 .cp-stat span { display: block; font-size: 11px; color: var(--text-faint); margin-bottom: 2px; }
 .cp-stat strong { display: block; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .cp-master-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cp-pick { min-width: 120px; }
 
-/* ── A seguir ── */
-.cp-follow-state { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cp-follow-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .cp-follow-actions button { flex: 1 1 140px; }
 
-/* ── Histórico de cópias (cartões no telemóvel, tabela no desktop) ── */
+/* ── 9. Histórico (cartões no telemóvel, tabela no desktop) ── */
 .cp-trades { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .cp-trades-head { display: none; }
 .cp-trade {
@@ -136,8 +148,7 @@
 .cp-trade:first-child { border-top: none; }
 .cp-trade > :nth-child(1) { grid-area: meta; color: var(--text-faint); font-size: 12px; }
 .cp-trade > :nth-child(2) { grid-area: sym; color: var(--white); font-weight: 600; }
-.cp-trade > :nth-child(3) { display: none; }
-.cp-trade > :nth-child(4) { display: none; }
+.cp-trade > :nth-child(3), .cp-trade > :nth-child(4) { display: none; }
 .cp-trade > :nth-child(5) { grid-area: profit; justify-self: end; font-family: var(--font-mono); font-weight: 600; }
 .cp-trade > :nth-child(6) { grid-area: status; justify-self: end; }
 .cp-only-sm { display: inline; }
@@ -145,9 +156,9 @@
 
 .cp-empty { padding: 28px 12px; text-align: center; color: var(--text-faint); font-size: 13px; border: 1px dashed var(--border-hi); border-radius: var(--radius-md); }
 
-/* ── Formulários ── */
+/* ── 10. Formulários ── */
 .cp-form { display: flex; flex-direction: column; gap: 12px; }
-.cp-field { display: flex; flex-direction: column; gap: 6px; }
+.cp-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-dim); font-weight: 500; }
 .cp-field label { font-size: 13px; color: var(--text-dim); font-weight: 500; }
 .cp-input {
   width: 100%; min-height: 44px; padding: 0 12px;
@@ -180,11 +191,13 @@
   border: 1px solid var(--border-hi); border-radius: var(--radius-sm); background: var(--bg-card-hi);
 }
 
+/* ── 11. Janelas ── */
+.cp-modal-title { color: var(--white); }
+.cp-modal-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; }
 .cp-modal-actions { display: flex; gap: 10px; padding: 14px 16px; border-top: 1px solid var(--border); flex-shrink: 0; }
 .cp-modal-actions button { flex: 1; }
-.cp-modal-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; min-height: 0; }
 
-/* ── Escolha de área ── */
+/* ── 12. Escolha de área ── */
 .cp-mode-page { min-height: 100dvh; display: flex; justify-content: center; padding: calc(32px + var(--safe-top)) 16px calc(24px + var(--safe-bottom)); }
 .cp-mode-in { width: 100%; max-width: 760px; margin: auto 0; display: flex; flex-direction: column; gap: 24px; }
 .cp-mode-hero { text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
@@ -205,7 +218,16 @@
 .cp-mode-card li { list-style: none; font-size: 13px; color: var(--text-dim); line-height: 1.5; }
 .cp-mode-cta { margin-top: auto; color: var(--blue-hi); font-weight: 600; font-size: 14px; }
 
-/* ── Ecrãs maiores ── */
+/* ── 13. Utilitários ── */
+.cp-hide-sm { display: none; }
+.cp-mt { margin-top: 12px; }
+.cp-mb { margin-bottom: 12px; }
+.cp-ml { margin-left: 6px; }
+.cp-center { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .cp-spin { animation: none; } }
+
+/* ── 14. Ecrãs maiores ── */
 @media (min-width: 480px) {
   .cp-wrap { padding-left: 16px; padding-right: 16px; }
   .cp-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -224,12 +246,10 @@
     grid-template-areas: none;
   }
   .cp-trades-head { font-size: 11px; color: var(--text-faint); background: var(--bg-card-hi); border-bottom: 1px solid var(--border); }
+  .cp-trades-head span:nth-child(n+3):nth-child(-n+6) { text-align: right; }
   .cp-only-sm { display: none; }
-  .cp-trades-head span:nth-child(n+3):nth-child(-n+5) { text-align: right; }
-  .cp-trade > :nth-child(1), .cp-trade > :nth-child(2),
-  .cp-trade > :nth-child(3), .cp-trade > :nth-child(4),
-  .cp-trade > :nth-child(5), .cp-trade > :nth-child(6) { grid-area: auto; display: block; justify-self: stretch; }
-  .cp-trade > :nth-child(3), .cp-trade > :nth-child(4), .cp-trade > :nth-child(5) { text-align: right; font-family: var(--font-mono); }
+  .cp-trade > :nth-child(-n+6) { grid-area: auto; display: block; justify-self: stretch; }
+  .cp-trade > :nth-child(n+3):nth-child(-n+5) { text-align: right; font-family: var(--font-mono); }
   .cp-trade > :nth-child(3) { color: var(--text-dim); }
   .cp-trade > :nth-child(4) { color: var(--text); }
   .cp-trade > :nth-child(6) { text-align: right; }
