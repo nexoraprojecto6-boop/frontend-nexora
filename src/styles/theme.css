@@ -1,0 +1,59 @@
+/* NEXORA — tema "mesa de operações": azul-tinta, latão e vidro */
+:root {
+  --bg: #08101d; --bg-card: #0f1a2c; --bg-card-hi: #16243a; --bg-elevated: #0c1626;
+  --border: rgba(190,205,230,.11); --border-hi: rgba(200,164,92,.38);
+  --white: #f4f1e8; --text: #dce2ec; --text-dim: #a9b4c6; --text-faint: #75829a;
+  --blue: #b8924a; --blue-hi: #d9b871; --green: #35b384; --red-hi: #e0626b;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+body, button, input, select, textarea { font-family: var(--font-body); }
+.logo-text, .cp-title { font-family: 'IBM Plex Sans Condensed', var(--font-body); letter-spacing: .01em; }
+.tabular, .cp-kpi strong, .cp-stat strong, .cp-rank { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Vidro */
+.card, .glass-sheet {
+  background: linear-gradient(180deg, rgba(24,38,62,.74), rgba(13,23,40,.72));
+  -webkit-backdrop-filter: blur(16px) saturate(130%); backdrop-filter: blur(16px) saturate(130%);
+  border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 10px 30px rgba(0,0,0,.28);
+}
+.glass-overlay { background: rgba(4,8,15,.7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* Botões e toque */
+button { touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform .14s ease, filter .14s ease, border-color .14s ease; }
+button:not(:disabled):active { transform: scale(.965); filter: brightness(1.12); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 2px; }
+.btn-primary, .btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border-radius: 4px; }
+.btn-primary { background: linear-gradient(180deg, #dcbd78, #b48c42); color: #14100a; border: 1px solid #e4c98c; font-weight: 600; }
+
+/* Painel Copy Trade */
+.cp-desk { border-top: 2px solid var(--blue); }
+.cp-title { display: inline-flex; align-items: center; gap: 9px; min-width: 200px; }
+.cp-kpis { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%,150px), 1fr)); }
+.cp-kpi--wide { grid-column: auto; }
+.cp-masters { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%,300px), 1fr)); }
+.cp-master { padding: 14px; }
+.cp-rank { border: 1px solid var(--border-hi); color: var(--blue-hi); border-radius: 3px; }
+.cp-follow-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cp-follow-actions > button { flex: 1 1 90px; }
+.cp-input { min-height: 44px; font-size: 16px; }
+
+@media (max-width: 480px) { .cp-desk { padding: 12px !important; } .cp-desk .btn-primary { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none !important; } }
+
+/* Vidro líquido (equivalente web do GlassView) */
+body {
+  background: radial-gradient(900px 500px at 10% -10%, rgba(184,146,74,.20), transparent 60%),
+              radial-gradient(800px 600px at 100% 30%, rgba(48,92,160,.24), transparent 60%), var(--bg);
+  background-attachment: fixed;
+}
+.card, .glass-sheet {
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025) 42%, rgba(12,22,40,.55));
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border-color: rgba(255,255,255,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 -1px 0 rgba(255,255,255,.04), 0 14px 36px rgba(0,0,0,.32);
+}
+/* As páginas com fundo opaco deixam ver o fundo */
+#root > div { background: transparent !important; }
