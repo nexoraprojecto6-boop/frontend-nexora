@@ -1,79 +1,84 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
-import { IoHardwareChipOutline, IoCopyOutline, IoTrendingUp } from 'react-icons/io5'
-import { useAuth } from '../context/AuthContext'
-import { api } from '../lib/api'
-import type { AppMode } from '../lib/api'
-import '../styles/copy.css'
+// Loader global: fica visível até o backend responder (API e WebSocket)
+import { API_BASE_URL } from './env'
 
-const OPTIONS = [
-  { mode: 'binary_options', Icon: IoTrendingUp, title: 'Opções Binárias', cta: 'Operar manual',
-    lines: ['Operas tu mesmo, com gráfico ao vivo.', 'Rise/Fall, Touch e Accumulators na tua conta Deriv.'] },
-  { mode: 'trade_bot', Icon: IoHardwareChipOutline, title: 'Trade Bot', cta: 'Operar com robôs',
-    lines: ['Ligas a tua conta Deriv e escolhes um robô.', 'O robô opera por ti, com os teus parâmetros.'] },
-  { mode: 'copy_trader', Icon: IoCopyOutline, title: 'Copy Trade', cta: 'Copiar traders',
-    lines: ['As operações do trader escolhido são copiadas na tua conta.', 'Precisas de um PAT da Deriv com permissão Trade.'] },
-] as const
+let bars = 0
+let blocks = 0
 
-export default function ModePage() {
-  const navigate = useNavigate()
-  const { isLocalAuthenticated, localUser } = useAuth()
-  const [busy, setBusy] = useState<AppMode | null>(null)
-  const [error, setError] = useState<string | null>(null)
+const style = document.createElement('style')
+style.textContent = `
+#gl-bar{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:99999;display:none;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#d9b871,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:gl-slide 1s linear infinite}
+#gl-block{position:fixed;inset:0;z-index:99998;display:none;place-items:center;background:rgba(4,8,15,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#gl-block i{width:44px;height:44px;border-radius:50%;border:3px solid rgba(217,184,113,.2);border-top-color:#d9b871;animation:gl-spin .8s linear infinite}
+@keyframes gl-slide{from{background-position:-100% 0}to{background-position:200% 0}}
+@keyframes gl-spin{to{transform:rotate(360deg)}}`
+const bar = document.createElement('div')
+bar.id = 'gl-bar'
+const block = document.createElement('div')
+block.id = 'gl-block'
+block.setAttribute('role', 'status')
+block.setAttribute('aria-label', 'A processar')
+block.appendChild(document.createElement('i'))
+document.head.appendChild(style)
+document.body.append(bar, block)
 
-  // Ao voltar da Deriv com o botão "atrás", reactiva os botões
-  useEffect(() => {
-    const reset = () => setBusy(null)
-    window.addEventListener('pageshow', reset)
-    return () => window.removeEventListener('pageshow', reset)
-  }, [])
-
-  if (!isLocalAuthenticated) return <Navigate to="/" replace />
-
-  const choose = async (mode: AppMode) => {
-    setError(null)
-    setBusy(mode)
-    try {
-      await api.setMode(mode).catch(() => null) // guardar a preferência não impede a entrada
-      if (mode === 'binary_options') localStorage.setItem('afterDerivLogin', '/negociar')
-      else localStorage.removeItem('afterDerivLogin')
-
-      if (mode === 'copy_trader') return navigate('/copy-trade')
-      if (localStorage.getItem('token')) {
-        return navigate(mode === 'binary_options' ? '/negociar' : '/dashboard')
-      }
-      // Sem sessão Deriv: vai directamente para a autorização
-      const { authUrl } = await api.startLogin()
-      if (!authUrl) throw new Error('sem authUrl')
-      window.location.href = authUrl
-    } catch {
-      setError('Não foi possível ligar à Deriv. Tenta novamente.')
-      setBusy(null)
-    }
+function begin(blocking: boolean): () => void {
+  bars++
+  if (blocking) blocks++
+  paint()
+  let done = false
+  return () => {
+    if (done) return
+    done = true
+    bars--
+    if (blocking) blocks--
+    paint()
   }
+}
+function paint() {
+  bar.style.display = bars > 0 ? 'block' : 'none'
+  block.style.display = blocks > 0 ? 'grid' : 'none'
+}
 
-  const firstName = localUser?.fullName?.trim().split(/\s+/)[0]
+// Chamadas à API (ignora verificações de fundo)
+const SILENT = ['/health', '/api/online-count']
+const realFetch = window.fetch.bind(window)
+window.fetch = async (input, init) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  const path = url.replace(API_BASE_URL, '')
+  if (!url.startsWith(API_BASE_URL) || path === '/' || SILENT.some((s) => path.startsWith(s))) {
+    return realFetch(input, init)
+  }
+  const end = begin((init?.method ?? 'GET').toUpperCase() !== 'GET')
+  try { return await realFetch(input, init) } finally { end() }
+}
 
-  return (
-    <div className="cp-mode-page">
-      <div className="cp-mode-in fade-in">
-        <div className="cp-mode-hero">
-          <span className="brand-text brand-text--md">NEXORA FOREX</span>
-          <h1>{firstName ? `${firstName}, como queres operar?` : 'Como queres operar?'}</h1>
-          <p className="cp-muted">Podes mudar de área quando quiseres.</p>
-        </div>
-        <div className="cp-mode-grid">
-          {OPTIONS.map(({ mode, Icon, title, cta, lines }) => (
-            <button key={mode} className="card cp-mode-card" disabled={busy !== null} onClick={() => choose(mode)}>
-              <span className="cp-mode-ico"><Icon size={22} /></span>
-              <h2>{title}</h2>
-              <ul>{lines.map((l) => <li key={l}>{l}</li>)}</ul>
-              <span className="cp-mode-cta">{busy === mode ? 'A abrir…' : cta}</span>
-            </button>
-          ))}
-        </div>
-        {error && <p className="cp-form-err" style={{ textAlign: 'center' }}>{error}</p>}
-      </div>
-    </div>
-  )
+// Operações por WebSocket
+const REPLY: Record<string, string> = {
+  manual_buy: 'manual_buy_result', start_catalog_bot: 'bot_created', stop_bot: 'bot_stopped',
+  pause_bot: 'bot_paused', resume_bot: 'bot_resumed', switch_account: 'authenticated',
+}
+const realSend = WebSocket.prototype.send
+WebSocket.prototype.send = function (this: WebSocket, data) {
+  let expected: string | undefined
+  try { if (typeof data === 'string') expected = REPLY[JSON.parse(data).type] } catch { /* não é JSON */ }
+  if (expected && this.readyState === WebSocket.OPEN) {
+    const end = begin(true)
+    const finish = () => {
+      end()
+      clearTimeout(timer)
+      this.removeEventListener('message', onMessage)
+      this.removeEventListener('close', finish)
+    }
+    const onMessage = (e: MessageEvent) => {
+      try {
+        const type = JSON.parse(e.data).type
+        if (type === expected || type === 'error') finish()
+      } catch { /* ignorar */ }
+    }
+    const timer = setTimeout(finish, 30_000)
+    this.addEventListener('message', onMessage)
+    this.addEventListener('close', finish)
+  }
+  realSend.call(this, data)
 }
