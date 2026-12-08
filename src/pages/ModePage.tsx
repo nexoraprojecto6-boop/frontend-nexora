@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { IoHardwareChipOutline, IoCopyOutline } from 'react-icons/io5'
+import { IoHardwareChipOutline, IoCopyOutline, IoTrendingUp } from 'react-icons/io5'
 import { useAuth } from '../context/AuthContext'
 import { api, HttpError } from '../lib/api'
 import type { AppMode } from '../lib/api'
@@ -9,7 +9,18 @@ import '../styles/copy.css'
 // Destino do Trade Bot: o fluxo que já existia (OAuth Deriv → dashboard de robôs).
 const tradeBotPath = () => (localStorage.getItem('token') ? '/dashboard' : '/connect-deriv')
 
-const pathFor = (mode: AppMode) => (mode === 'copy_trader' ? '/copy-trade' : tradeBotPath())
+// Opções Binárias: a página Operar Manual (/negociar). Também precisa de sessão
+// Deriv; sem ela passa pelo OAuth e o CallbackPage volta a /negociar.
+const binaryPath = () => (localStorage.getItem('token') ? '/negociar' : '/connect-deriv')
+
+const pathFor = (mode: AppMode) => {
+  try {
+    if (mode === 'binary_options') localStorage.setItem('afterDerivLogin', '/negociar')
+    else localStorage.removeItem('afterDerivLogin')
+  } catch { /* sem localStorage: segue para o dashboard */ }
+  if (mode === 'copy_trader') return '/copy-trade'
+  return mode === 'binary_options' ? binaryPath() : tradeBotPath()
+}
 
 export default function ModePage() {
   const navigate = useNavigate()
@@ -34,7 +45,7 @@ export default function ModePage() {
       .then(({ user }) => {
         if (!active) return
         const mode = (user as { mode?: AppMode | null }).mode
-        if (mode === 'copy_trader' || mode === 'trade_bot') {
+        if (mode === 'copy_trader' || mode === 'trade_bot' || mode === 'binary_options') {
           navigate(pathFor(mode), { replace: true })
         } else {
           setChecking(false)
@@ -102,6 +113,16 @@ export default function ModePage() {
               <li>Precisas de um PAT da Deriv com permissão Trade.</li>
             </ul>
             <span className="cp-mode-cta">{busy === 'copy_trader' ? 'A abrir…' : 'Copiar traders'}</span>
+          </button>
+
+          <button className="card cp-mode-card" disabled={busy !== null} onClick={() => choose('binary_options')}>
+            <span className="cp-mode-ico"><IoTrendingUp size={22} /></span>
+            <h2>Opções Binárias</h2>
+            <ul>
+              <li>Operas tu mesmo, com gráfico ao vivo.</li>
+              <li>Rise/Fall, Touch e Accumulators na tua conta Deriv.</li>
+            </ul>
+            <span className="cp-mode-cta">{busy === 'binary_options' ? 'A abrir…' : 'Operar manual'}</span>
           </button>
         </div>
 
