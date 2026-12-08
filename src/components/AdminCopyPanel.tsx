@@ -1,5 +1,6 @@
 // src/components/AdminCopyPanel.tsx — Admin: gestão do Copy Trade (completo)
 import { useCallback, useEffect, useState } from 'react'
+import { TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash, TbShieldCheck } from 'react-icons/tb'
 import { api } from '../lib/api'
 import type { AdminCopyMaster, AdminCopyCandidate } from '../lib/api'
 import AdminSystemPanel from '../pages/AdminSystemPanel'
@@ -65,11 +66,11 @@ export default function AdminCopyPanel() {
 
   return (
     <>
-      <div className="card" style={{ padding: 18, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="card cp-desk" style={{ padding: 18, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <strong style={{ color: 'var(--white)', fontSize: 15, flex: 1 }}>Copy Trade</strong>
-          <button className="btn-ghost" style={{ padding: '8px 12px' }} onClick={load} disabled={loading}>Actualizar</button>
-          <button className="btn-primary" style={{ padding: '8px 14px' }} onClick={() => setModal({ master: null })}>Promover trader</button>
+          <strong style={{ color: 'var(--white)', fontSize: 18, flex: 1 }} className="cp-title"><TbShieldCheck size={22} /> Mesa de Copy Trade</strong>
+          <button className="btn-ghost" style={{ padding: '8px 12px' }} onClick={load} disabled={loading}><TbRefresh size={16} /> Actualizar</button>
+          <button className="btn-primary" style={{ padding: '8px 14px' }} onClick={() => setModal({ master: null })}><TbUserPlus size={16} /> Promover trader</button>
         </div>
 
         <div className="cp-kpis">
@@ -96,14 +97,14 @@ export default function AdminCopyPanel() {
               </div>
               <div className="cp-master-stats">
                 <div className="cp-stat"><span>Confiança</span><strong>{m.confidence == null ? '—' : `${m.confidence}%`}</strong></div>
-                <div className="cp-stat"><span>Lucro somado</span><strong>{money(m.profitTotal)}</strong></div>
+                <div className="cp-stat"><span>Lucro somado</span><strong className={(m.profitTotal ?? 0) < 0 ? 'cp-neg' : 'cp-pos'}>{money(m.profitTotal)}</strong></div>
                 <div className="cp-stat"><span>Seguidores</span><strong>{m.followers}</strong></div>
               </div>
               <p className="cp-faint">Conta {m.accountId}. Cópias: {m.copiedTrades}. Última: {when(m.lastTradeAt)}</p>
               <div className="cp-follow-actions">
-                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => setModal({ master: m })}>Editar</button>
-                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => act(m.id, () => api.updateCopyMaster(m.id, { active: !m.active }))}>{m.active ? 'Pausar' : 'Activar'}</button>
-                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => remove(m)} style={{ color: 'var(--red-hi)' }}>Remover</button>
+                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => setModal({ master: m })}><TbPencil size={15} /> Editar</button>
+                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => act(m.id, () => api.updateCopyMaster(m.id, { active: !m.active }))}>{m.active ? <TbPlayerPause size={15} /> : <TbPlayerPlay size={15} />} {m.active ? 'Pausar' : 'Activar'}</button>
+                <button className="btn-ghost" disabled={busyId === m.id} onClick={() => remove(m)} style={{ color: 'var(--red-hi)' }}><TbTrash size={15} /> Remover</button>
               </div>
             </div>
           ))}
