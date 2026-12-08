@@ -272,3 +272,9 @@
 @media (min-width: 720px) {
   .cp-trades-head span:nth-child(6) { text-align: right; }
 }
+
+/* Escolha com 3 áreas (Trade Bot, Copy Trade, Opções Binárias) lado a lado em ecrãs largos */
+@media (min-width: 960px) {
+  .cp-mode-in { max-width: 1040px; }
+  .cp-mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
