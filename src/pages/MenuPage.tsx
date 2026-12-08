@@ -4,7 +4,7 @@ import {
   IoChevronBack, IoChevronDown, IoGridOutline, IoHardwareChipOutline, IoPersonAddOutline,
   IoSchoolOutline, IoLogoWhatsapp, IoHeadsetOutline, IoVolumeHighOutline, IoVolumeMuteOutline,
   IoNotificationsOutline, IoDocumentTextOutline, IoLogOutOutline, IoShieldCheckmarkOutline,
-  IoPersonOutline, IoPulseOutline, IoOpenOutline, IoTrendingUp,
+  IoPersonOutline, IoPulseOutline, IoOpenOutline, IoTrendingUp, IoCopyOutline,
 } from 'react-icons/io5'
 import { useAuth } from '../context/AuthContext'
 import { useLoader } from '../context/LoaderContext'
@@ -240,6 +240,9 @@ export default function MenuPage() {
           <MenuItem onClick={() => { show('A carregar...'); navigate('/negociar') }}
             icon={<IoTrendingUp size={ICON} />}
             label="OPERAR MANUAL" color="var(--green)" />
+          <MenuItem onClick={() => navigate('/escolher?trocar=1')}
+            icon={<IoCopyOutline size={ICON} />}
+            label="COPY TRADE / TROCAR ÁREA" color="var(--blue-hi)" />
           <MenuItem
             href={`https://hub.deriv.com/tradershub/signup?t=hCp-xUFsKsktJe5FDKcTD2Nd7ZgqdRLk&utm_campaign=NEXORA&utm_medium=affiliate&utm_source=hCp-xUFsKsktJe5FDKcTD2Nd7ZgqdRLk`}
             external icon={<IoPersonAddOutline size={ICON} />}
