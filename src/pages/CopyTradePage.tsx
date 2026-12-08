@@ -160,7 +160,6 @@ function MasterTile({ m, rank, current, onPick, label }: {
           <strong>{m.displayName}</strong>
           <span>última operação {ago(m.lastTradeAt)}</span>
         </div>
-        <span className={`cp-tag cp-tag--${m.accountType === 'real' ? 'real' : 'demo'}`}>{m.accountType === 'real' ? 'Real' : 'Demo'}</span>
       </div>
 
       {m.confidence != null && (
@@ -309,10 +308,11 @@ function PatForm({ invalid, onSaved }: { invalid: boolean; onSaved: () => void }
 }
 
 // ── Janelas ──────────────────────────────────────────────────
-function FollowModal({ master, currentStake, currency, busy, onCancel, onConfirm }: {
+function FollowModal({ master, currentStake, currency, accountType, busy, onCancel, onConfirm }: {
   master: CopyMasterCard
   currentStake: number | null
   currency: string
+  accountType: string
   busy: boolean
   onCancel: () => void
   onConfirm: (stake: number | null) => void
@@ -351,6 +351,14 @@ function FollowModal({ master, currentStake, currency, busy, onCancel, onConfirm
             </div>
           )}
           {err && <p className="cp-form-err">{err}</p>}
+          <div className="cp-msg cp-msg--warning">
+            <IoWarningOutline size={16} />
+            <span>
+              {accountType === 'real'
+                ? 'A tua conta é real: as cópias usam dinheiro real, mesmo quando o trader opera em conta demo.'
+                : 'A tua conta é demo: as cópias são feitas na tua conta demo, mesmo quando o trader opera em conta real.'}
+            </span>
+          </div>
           <p className="cp-faint">Depois é só esperar: as operações são copiadas automaticamente na tua conta.</p>
         </div>
         <div className="cp-modal-actions">
@@ -519,7 +527,7 @@ export default function CopyTradePage() {
                     <small>{panel.masters.length} {panel.masters.length === 1 ? 'trader' : 'traders'}</small>
                   </div>
                   {panel.masters.length === 0
-                    ? <div className="cp-empty">Ainda não há traders para conta {panel.account.accountType === 'real' ? 'real' : 'demo'}. Volta mais tarde.</div>
+                    ? <div className="cp-empty">Ainda não há traders disponíveis. Volta mais tarde.</div>
                     : <div className="cp-masters">
                         {panel.masters.map((m) => (
                           <MasterTile key={m.id} m={m} rank={m.position} onPick={() => setFollowTarget(m)} />
@@ -614,6 +622,7 @@ export default function CopyTradePage() {
           master={followTarget}
           currentStake={panel.following?.master.id === followTarget.id ? panel.following.stake : null}
           currency={currency}
+          accountType={panel.account?.accountType ?? 'demo'}
           busy={busy}
           onCancel={() => setFollowTarget(null)}
           onConfirm={(stake) => run(() => api.followMaster(followTarget.id, stake))}
