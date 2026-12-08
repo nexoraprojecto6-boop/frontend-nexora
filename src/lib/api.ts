@@ -7,7 +7,7 @@ export interface Strategy { id: string; name: string; description?: string; isAc
 export interface BotStatusLocal {
   isRunning: boolean; currentStep: 'analyzing' | 'contract_open' | 'contract_closed' | 'idle'; progress: number
 }
-export type AppMode = 'copy_trader' | 'trade_bot'
+export type AppMode = 'copy_trader' | 'trade_bot' | 'binary_options'
 export interface LocalUser {
   id: string; fullName: string; whatsapp: string; email: string; role: string; mode?: AppMode | null
 }
