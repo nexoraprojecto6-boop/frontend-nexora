@@ -46,7 +46,10 @@ export default function CallbackPage() {
     sessionStorage.removeItem('oauth_state')
     setStatus('success')
     complete('Autenticação bem sucedida!')
-    navigate('/dashboard')
+    // Área escolhida em /escolher: Opções Binárias volta a /negociar, o resto ao dashboard.
+    const next = localStorage.getItem('afterDerivLogin')
+    localStorage.removeItem('afterDerivLogin')
+    navigate(next === '/negociar' ? '/negociar' : '/dashboard', { replace: true })
   }
 
   const handleRetry = () => {
