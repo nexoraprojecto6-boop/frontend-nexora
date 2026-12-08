@@ -1,5 +1,6 @@
 // src/components/AdminCopyPanel.tsx — Admin: gestão do Copy Trade (completo)
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash, TbShieldCheck } from 'react-icons/tb'
 import { api } from '../lib/api'
 import type { AdminCopyMaster, AdminCopyCandidate } from '../lib/api'
@@ -164,8 +165,9 @@ function MasterForm({ master, onClose, onDone }: { master: AdminCopyMaster | nul
     </label>
   )
 
-  return (
-    <div className="glass-overlay" role="dialog" aria-modal="true">
+  // Portal para o <body>: o formulário abre por cima de tudo, sem ficar preso dentro do card.
+  return createPortal(
+    <div className="glass-overlay" style={{ zIndex: 700 }} role="dialog" aria-modal="true">
       <div className="glass-sheet" style={{ maxWidth: 480, maxHeight: '90dvh', overflowY: 'auto' }}>
         <div className="glass-sheet-header"><strong style={{ color: 'var(--white)' }}>{master ? `Editar ${master.displayName}` : 'Promover trader mestre'}</strong></div>
         <div className="cp-modal-body">
@@ -190,6 +192,7 @@ function MasterForm({ master, onClose, onDone }: { master: AdminCopyMaster | nul
           <button className="btn-primary" onClick={submit} disabled={saving}>{saving ? 'A guardar…' : 'Guardar'}</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
