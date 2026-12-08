@@ -31,6 +31,8 @@ export interface LocalUser {
   whatsapp: string
   email: string
   role: string
+  // Área escolhida depois do login (null/undefined = ainda não escolheu).
+  mode?: AppMode | null
 }
 
 // Utilizador completo tal como devolvido pelas rotas de admin
