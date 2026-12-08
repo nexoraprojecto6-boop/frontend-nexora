@@ -6,16 +6,21 @@
 //   2) desenha os blocos que vierem preenchidos + `messages`;
 //   3) liga os botões às rotas (via api.*) e volta a pedir o painel.
 // ============================================================
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  IoRefresh, IoSwapHorizontalOutline, IoLogOutOutline, IoKeyOutline,
+  IoRefresh, IoSwapHorizontalOutline, IoLogOutOutline, IoKeyOutline, IoTrashOutline,
+  IoStopCircleOutline, IoUnlinkOutline, IoEyeOutline,
   IoInformationCircleOutline, IoCheckmarkCircleOutline, IoWarningOutline, IoCloseCircleOutline,
 } from 'react-icons/io5'
 import { useAuth } from '../context/AuthContext'
 import { api, CopyApiError, HttpError } from '../lib/api'
 import type { CopyPanel, CopyMasterCard, CopyTrade, CopyAccountOption } from '../lib/api'
 import '../styles/copy.css'
+
+// true  = o histórico aparece vazio ao carregar a página (só aparecem cópias novas)
+// false = mostra o histórico completo
+const CLEAR_HISTORY_ON_LOAD = true
 
 // ── Formatação ───────────────────────────────────────────────
 const nf = (n: number, d = 2) => n.toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -25,6 +30,7 @@ const tone = (n: number | null | undefined) => (n == null || n === 0 ? '' : n > 
 const when = (ts: number) =>
   new Date(ts).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const CONTRACT_LABEL: Record<string, string> = { CALL: 'Rise', PUT: 'Fall' }
+const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
 
 function ago(ts: number | null): string {
   if (!ts) return 'sem operações'
@@ -35,8 +41,6 @@ function ago(ts: number | null): string {
   return `há ${Math.floor(s / 86400)} d`
 }
 
-const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
-
 // ── Peças pequenas ───────────────────────────────────────────
 const MSG_ICON = {
   info: IoInformationCircleOutline,
@@ -45,19 +49,12 @@ const MSG_ICON = {
   error: IoCloseCircleOutline,
 } as const
 
-function Messages({ items }: { items: CopyPanel['messages'] }) {
-  if (!items.length) return null
+function Msg({ level, text }: { level: keyof typeof MSG_ICON; text: string }) {
+  const Icon = MSG_ICON[level]
   return (
-    <div className="cp-msgs" role="status">
-      {items.map((m, i) => {
-        const Icon = MSG_ICON[m.level]
-        return (
-          <div key={i} className={`cp-msg cp-msg--${m.level}`}>
-            <Icon size={16} />
-            <span>{m.text}</span>
-          </div>
-        )
-      })}
+    <div className={`cp-msg cp-msg--${level}`}>
+      <Icon size={16} />
+      <span>{text}</span>
     </div>
   )
 }
@@ -89,22 +86,20 @@ function Kpis({ s, currency }: { s: NonNullable<CopyPanel['summary']>; currency:
   )
 }
 
-function Trades({ items, currency }: { items: CopyTrade[]; currency: string }) {
-  if (!items.length) {
-    return <div className="cp-empty">Ainda não há cópias. Quando o trader abrir uma operação, aparece aqui.</div>
-  }
-  const chip = (t: CopyTrade) =>
-    t.status === 'won' ? <span className="cp-tag cp-tag--ok">Ganho</span>
-    : t.status === 'lost' ? <span className="cp-tag cp-tag--bad">Perda</span>
-    : t.status === 'failed' ? <span className="cp-tag cp-tag--bad">Falhou</span>
-    : <span className="cp-tag cp-tag--wait">Aberta</span>
+const TRADE_CHIP: Record<string, [string, string]> = {
+  won: ['ok', 'Ganho'], lost: ['bad', 'Perda'], failed: ['bad', 'Falhou'],
+}
+
+function Trades({ items, currency, emptyText }: { items: CopyTrade[]; currency: string; emptyText: string }) {
+  if (!items.length) return <div className="cp-empty">{emptyText}</div>
   return (
     <div className="cp-trades">
       <div className="cp-trades-head">
-        <span>Hora</span><span>Mercado</span><span>Tipo</span><span>Valor</span><span>Resultado</span><span style={{ textAlign: 'right' }}>Estado</span>
+        <span>Hora</span><span>Mercado</span><span>Tipo</span><span>Valor</span><span>Resultado</span><span>Estado</span>
       </div>
       {items.map((t, i) => {
         const type = CONTRACT_LABEL[t.contractType] ?? t.contractType
+        const [kind, label] = TRADE_CHIP[t.status] ?? ['wait', 'Aberta']
         return (
           <div className="cp-trade" key={`${t.at}-${t.contractId ?? i}`}>
             <span>{when(t.at)}<span className="cp-only-sm"> · {type} · {nf(t.stake)} {currency}</span></span>
@@ -112,11 +107,44 @@ function Trades({ items, currency }: { items: CopyTrade[]; currency: string }) {
             <span>{type}</span>
             <span>{nf(t.stake)}</span>
             <span className={tone(t.profit)}>{t.profit == null ? '—' : signed(t.profit)}</span>
-            <span>{chip(t)}</span>
+            <span><span className={`cp-tag cp-tag--${kind}`}>{label}</span></span>
             {t.error && <span className="cp-trade-err">{t.error}</span>}
           </div>
         )
       })}
+    </div>
+  )
+}
+
+// Filtra só no ecrã; não apaga nada no servidor
+function HistoryBlock({ trades, currency }: { trades: CopyTrade[]; currency: string }) {
+  const [clearedAt, setClearedAt] = useState(() => (CLEAR_HISTORY_ON_LOAD ? Date.now() : 0))
+  const visible = useMemo(() => trades.filter((t) => t.at > clearedAt), [trades, clearedAt])
+  const hidden = trades.length - visible.length
+
+  return (
+    <div className="card cp-block">
+      <div className="cp-block-title">
+        <h2>Histórico de cópias</h2>
+        <div className="cp-tools">
+          {hidden > 0 && (
+            <button className="btn-ghost cp-btn cp-btn--sm" onClick={() => setClearedAt(0)}>
+              <IoEyeOutline size={14} /> Mostrar tudo
+            </button>
+          )}
+          <button className="btn-ghost cp-btn cp-btn--sm" onClick={() => setClearedAt(Date.now())} disabled={!visible.length}>
+            <IoTrashOutline size={14} /> Limpar
+          </button>
+        </div>
+      </div>
+      <Trades
+        items={visible}
+        currency={currency}
+        emptyText={hidden > 0
+          ? `Histórico limpo neste ecrã (${hidden} escondida${hidden === 1 ? '' : 's'}). As novas cópias aparecem aqui.`
+          : 'Ainda não há cópias. Quando o trader abrir uma operação, aparece aqui.'}
+      />
+      <p className="cp-faint cp-mt">Limpar só esconde no ecrã. O histórico no servidor e os indicadores não mudam.</p>
     </div>
   )
 }
@@ -151,7 +179,7 @@ function MasterTile({ m, rank, current, onPick, label }: {
       {onPick && (
         <div className="cp-master-foot">
           <span className="cp-faint">{m.currency}</span>
-          <button className={current ? 'btn-ghost' : 'btn-primary'} style={{ minWidth: 120 }} onClick={onPick}>
+          <button className={`cp-pick ${current ? 'btn-ghost' : 'btn-primary'}`} onClick={onPick}>
             {label ?? 'Copiar este trader'}
           </button>
         </div>
@@ -160,7 +188,8 @@ function MasterTile({ m, rank, current, onPick, label }: {
   )
 }
 
-function AccountBlock({ account, onRemove }: { account: NonNullable<CopyPanel['account']>; onRemove?: () => void }) {
+function AccountBlock({ account }: { account: NonNullable<CopyPanel['account']> }) {
+  const patOk = account.patStatus === 'valid'
   return (
     <div className="card cp-block">
       <div className="cp-block-title">
@@ -174,11 +203,27 @@ function AccountBlock({ account, onRemove }: { account: NonNullable<CopyPanel['a
       <div className="cp-kv"><span>Conta</span><span>{account.accountId}</span></div>
       <div className="cp-kv">
         <span>PAT</span>
-        <span>•••• {account.patLast4} <span className={`cp-tag cp-tag--${account.patStatus === 'valid' ? 'ok' : 'bad'}`} style={{ marginLeft: 6 }}>{account.patStatus === 'valid' ? 'válido' : 'inválido'}</span></span>
+        <span>•••• {account.patLast4} <span className={`cp-tag cp-tag--${patOk ? 'ok' : 'bad'} cp-ml`}>{patOk ? 'válido' : 'inválido'}</span></span>
       </div>
-      {onRemove && (
-        <button className="btn-ghost" style={{ width: '100%', marginTop: 12 }} onClick={onRemove}>Remover PAT</button>
-      )}
+    </div>
+  )
+}
+
+function ActionsBlock({ onUnfollow, onDisconnect, onLeave }: {
+  onUnfollow?: () => void; onDisconnect?: () => void; onLeave: () => void
+}) {
+  return (
+    <div className="card cp-block">
+      <div className="cp-block-title"><h2>Ações</h2></div>
+      <div className="cp-actions">
+        {onUnfollow && (
+          <button className="btn-ghost cp-btn" onClick={onUnfollow}><IoStopCircleOutline size={16} /> Parar de copiar</button>
+        )}
+        {onDisconnect && (
+          <button className="btn-ghost cp-btn cp-btn--danger" onClick={onDisconnect}><IoUnlinkOutline size={16} /> Desconectar conta Deriv</button>
+        )}
+        <button className="btn-ghost cp-btn" onClick={onLeave}><IoLogOutOutline size={16} /> Sair</button>
+      </div>
     </div>
   )
 }
@@ -244,10 +289,10 @@ function PatForm({ invalid, onSaved }: { invalid: boolean; onSaved: () => void }
         )}
 
         {err && <p className="cp-form-err">{err}</p>}
-        <button type="submit" className="btn-primary" disabled={saving}>
+        <button type="submit" className="btn-primary cp-btn" disabled={saving}>
           <IoKeyOutline size={16} /> {saving ? 'A validar…' : 'Guardar PAT'}
         </button>
-        <p className="cp-faint">O PAT é cifrado no servidor e nunca volta a aparecer completo. Podes removê-lo quando quiseres.</p>
+        <p className="cp-faint">O PAT é cifrado no servidor e nunca volta a aparecer completo. Podes desconectá-lo quando quiseres.</p>
       </form>
 
       <div className="card cp-block">
@@ -263,7 +308,7 @@ function PatForm({ invalid, onSaved }: { invalid: boolean; onSaved: () => void }
   )
 }
 
-// ── Janela: seguir / alterar valor ───────────────────────────
+// ── Janelas ──────────────────────────────────────────────────
 function FollowModal({ master, currentStake, currency, busy, onCancel, onConfirm }: {
   master: CopyMasterCard
   currentStake: number | null
@@ -286,7 +331,7 @@ function FollowModal({ master, currentStake, currency, busy, onCancel, onConfirm
   return (
     <div className="glass-overlay" role="dialog" aria-modal="true" aria-label="Copiar trader">
       <div className="glass-sheet">
-        <div className="glass-sheet-header"><strong style={{ color: 'var(--white)' }}>Copiar {master.displayName}</strong></div>
+        <div className="glass-sheet-header"><strong className="cp-modal-title">Copiar {master.displayName}</strong></div>
         <div className="cp-modal-body">
           <div className="cp-choices">
             <button type="button" className={`cp-choice${mode === 'mirror' ? ' is-on' : ''}`} onClick={() => setMode('mirror')}>
@@ -323,7 +368,7 @@ function ConfirmModal({ text, busy, onCancel, onConfirm }: {
   return (
     <div className="glass-overlay" role="alertdialog" aria-modal="true">
       <div className="glass-sheet">
-        <div className="cp-modal-body"><p style={{ color: 'var(--text)', fontSize: 14, lineHeight: 1.55 }}>{text}</p></div>
+        <div className="cp-modal-body"><p className="cp-muted">{text}</p></div>
         <div className="cp-modal-actions">
           <button className="btn-ghost" onClick={onCancel} disabled={busy}>Cancelar</button>
           <button className="btn-danger" onClick={onConfirm} disabled={busy}>{busy ? 'A executar…' : 'Confirmar'}</button>
@@ -355,8 +400,7 @@ export default function CopyTradePage() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setRefreshing(true)
     try {
-      const p = await api.getCopyPanel()
-      setPanel(p)
+      setPanel(await api.getCopyPanel())
       setLoadError(null)
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) return sessionExpired()
@@ -372,12 +416,14 @@ export default function CopyTradePage() {
     load()
   }, [isLocalAuthenticated, navigate, load])
 
-  // Actualização automática (intervalo definido pelo backend), parada com o separador escondido.
+  // Actualização automática (intervalo do backend), parada com o separador escondido.
   const delay = panel?.refreshAfterMs ?? 15000
   useEffect(() => {
     const id = setInterval(() => { if (!document.hidden) load(true) }, delay)
     return () => clearInterval(id)
   }, [delay, load])
+
+  const closeModals = () => { setFollowTarget(null); setConfirm(null) }
 
   // Executa uma acção e volta a pedir o painel.
   const run = useCallback(async (fn: () => Promise<unknown>) => {
@@ -385,15 +431,13 @@ export default function CopyTradePage() {
     setNotice(null)
     try {
       await fn()
-      setFollowTarget(null)
-      setConfirm(null)
+      closeModals()
       await load(true)
     } catch (e) {
       if (e instanceof HttpError && e.status === 401) return sessionExpired()
-      if (e instanceof CopyApiError && e.code === 'PAT_REQUIRED') { setFollowTarget(null); setConfirm(null); await load(true); return }
+      closeModals()
+      if (e instanceof CopyApiError && e.code === 'PAT_REQUIRED') { await load(true); return }
       setNotice(errText(e, 'A acção falhou. Tenta outra vez.'))
-      setFollowTarget(null)
-      setConfirm(null)
     } finally {
       setBusy(false)
     }
@@ -402,13 +446,17 @@ export default function CopyTradePage() {
   const confirmText = (id: string, fallback: string) =>
     panel?.actions.find((a) => a.id === id)?.confirm ?? fallback
 
-  const askRemovePat = () =>
-    setConfirm({ text: confirmText('remove_pat', 'Remover o PAT? Deixas de copiar operações.'), run: () => api.deleteCopyPat() })
+  const askDisconnect = () =>
+    setConfirm({
+      text: confirmText('remove_pat', 'Desconectar a conta Deriv? O PAT é removido e deixas de copiar operações.'),
+      run: () => api.deleteCopyPat(),
+    })
   const askUnfollow = () =>
     setConfirm({ text: confirmText('unfollow', 'Parar de copiar este trader?'), run: () => api.unfollowMaster() })
 
   const currency = panel?.account?.currency ?? 'USD'
   const leave = () => { logoutLocal(); navigate('/', { replace: true }) }
+  const others = panel?.following ? panel.masters.filter((m) => m.id !== panel.following!.master.id) : []
 
   return (
     <div className="cp-page">
@@ -419,7 +467,7 @@ export default function CopyTradePage() {
             <span>{localUser?.fullName || localUser?.email || 'Nexora Forex'}</span>
           </div>
           <button className="btn-ghost hdr-btn" onClick={() => load()} aria-label="Actualizar" disabled={refreshing}>
-            <IoRefresh size={16} style={refreshing ? { animation: 'spin 0.8s linear infinite' } : undefined} />
+            <IoRefresh size={16} className={refreshing ? 'cp-spin' : undefined} />
             <span className="cp-hide-sm">Actualizar</span>
           </button>
           <button className="btn-ghost hdr-btn" onClick={() => navigate('/escolher?trocar=1')} aria-label="Trocar área">
@@ -432,102 +480,96 @@ export default function CopyTradePage() {
       </header>
 
       <main className="cp-wrap">
-        {loading && (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: 48 }}>
-            <div style={{ width: 32, height: 32, border: '2px solid var(--blue-hi)', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-          </div>
-        )}
+        {loading && <div className="cp-loading"><div className="cp-spinner cp-spin" /></div>}
 
         {!loading && !panel && (
-          <div className="card cp-block" style={{ textAlign: 'center' }}>
-            <p className="cp-form-err" style={{ marginBottom: 12 }}>{loadError ?? 'Painel indisponível.'}</p>
+          <div className="card cp-block cp-center">
+            <p className="cp-form-err cp-mb">{loadError ?? 'Painel indisponível.'}</p>
             <button className="btn-primary" onClick={() => load()}>Tentar outra vez</button>
           </div>
         )}
 
         {panel && (
           <>
-            {notice && (
-              <div className="cp-msgs"><div className="cp-msg cp-msg--error"><IoCloseCircleOutline size={16} /><span>{notice}</span></div></div>
+            {(notice || loadError || panel.messages.length > 0) && (
+              <div className="cp-msgs" role="status">
+                {notice && <Msg level="error" text={notice} />}
+                {loadError && !notice && <Msg level="warning" text={loadError} />}
+                {panel.messages.map((m, i) => <Msg key={i} level={m.level} text={m.text} />)}
+              </div>
             )}
-            {loadError && !notice && (
-              <div className="cp-msgs"><div className="cp-msg cp-msg--warning"><IoWarningOutline size={16} /><span>{loadError}</span></div></div>
-            )}
-            <Messages items={panel.messages} />
 
             {(panel.step === 'pat_required' || panel.step === 'pat_invalid') && (
               <PatForm invalid={panel.step === 'pat_invalid'} onSaved={() => load(true)} />
             )}
 
+            {/* Escolher trader */}
             {panel.step === 'choose_master' && panel.account && (
-              <>
-                <div className="cp-grid">
-                  <div className="cp-main">
-                    <div className="cp-block-title" style={{ marginBottom: 0 }}>
-                      <h2 style={{ fontSize: 16, color: 'var(--white)' }}>Traders disponíveis</h2>
-                      <small>{panel.masters.length} {panel.masters.length === 1 ? 'trader' : 'traders'}</small>
-                    </div>
-                    {panel.masters.length === 0
-                      ? <div className="cp-empty">Ainda não há traders para conta {panel.account.accountType === 'real' ? 'real' : 'demo'}. Volta mais tarde.</div>
-                      : <div className="cp-masters">
-                          {panel.masters.map((m) => (
-                            <MasterTile key={m.id} m={m} rank={m.position} onPick={() => setFollowTarget(m)} />
-                          ))}
-                        </div>}
+              <div className="cp-grid">
+                <div className="cp-main">
+                  <div className="cp-block-title cp-block-title--flush">
+                    <h2 className="cp-h-lg">Traders disponíveis</h2>
+                    <small>{panel.masters.length} {panel.masters.length === 1 ? 'trader' : 'traders'}</small>
                   </div>
-                  <aside className="cp-side"><AccountBlock account={panel.account} onRemove={askRemovePat} /></aside>
+                  {panel.masters.length === 0
+                    ? <div className="cp-empty">Ainda não há traders para conta {panel.account.accountType === 'real' ? 'real' : 'demo'}. Volta mais tarde.</div>
+                    : <div className="cp-masters">
+                        {panel.masters.map((m) => (
+                          <MasterTile key={m.id} m={m} rank={m.position} onPick={() => setFollowTarget(m)} />
+                        ))}
+                      </div>}
                 </div>
-              </>
+                <aside className="cp-side">
+                  <AccountBlock account={panel.account} />
+                  <ActionsBlock onDisconnect={askDisconnect} onLeave={leave} />
+                </aside>
+              </div>
             )}
 
+            {/* A seguir um trader */}
             {panel.step === 'following' && panel.account && panel.following && (
               <div className="cp-grid">
                 <div className="cp-main">
                   <div className="card cp-block">
                     <div className="cp-block-title">
                       <h2>A copiar agora</h2>
-                      <div className="cp-follow-state">
-                        <span className={`cp-tag cp-tag--${panel.following.masterAvailable ? 'ok' : 'bad'}`}>
-                          {panel.following.masterAvailable ? 'Trader activo' : 'Trader em pausa'}
-                        </span>
-                      </div>
+                      <span className={`cp-tag cp-tag--${panel.following.masterAvailable ? 'ok' : 'bad'}`}>
+                        {panel.following.masterAvailable ? 'Trader activo' : 'Trader em pausa'}
+                      </span>
                     </div>
                     <MasterTile m={panel.following.master} rank={panel.following.master.position} current />
-                    <div className="cp-kv" style={{ marginTop: 12 }}>
+                    <div className="cp-kv cp-mt">
                       <span>Valor por operação</span>
                       <span>{panel.following.stakeMode === 'mirror' ? 'Igual ao do trader' : money(panel.following.stake, currency)}</span>
                     </div>
                     <div className="cp-kv"><span>A copiar desde</span><span>{when(panel.following.since)}</span></div>
-                    <div className="cp-follow-actions" style={{ marginTop: 12 }}>
+                    <div className="cp-follow-actions cp-mt">
                       <button className="btn-ghost" onClick={() => setFollowTarget(panel.following!.master)}>Alterar valor</button>
-                      <button className="btn-ghost" onClick={askUnfollow}>Parar de copiar</button>
                     </div>
                   </div>
 
                   {panel.summary && <Kpis s={panel.summary} currency={currency} />}
-
-                  <div className="card cp-block">
-                    <div className="cp-block-title"><h2>Últimas cópias</h2><small>{panel.recent.length} mais recentes</small></div>
-                    <Trades items={panel.recent} currency={currency} />
-                  </div>
+                  <HistoryBlock trades={panel.recent} currency={currency} />
                 </div>
 
                 <aside className="cp-side">
-                  <AccountBlock account={panel.account} onRemove={askRemovePat} />
-                  {panel.masters.filter((m) => m.id !== panel.following!.master.id).length > 0 && (
+                  <AccountBlock account={panel.account} />
+                  {others.length > 0 && (
                     <div className="card cp-block">
                       <div className="cp-block-title"><h2>Trocar de trader</h2></div>
                       <div className="cp-masters cp-masters--side">
-                        {panel.masters.filter((m) => m.id !== panel.following!.master.id).map((m) => (
+                        {others.map((m) => (
                           <MasterTile key={m.id} m={m} rank={m.position} onPick={() => setFollowTarget(m)} label="Copiar este" />
                         ))}
                       </div>
                     </div>
                   )}
+                  <ActionsBlock onUnfollow={askUnfollow} onDisconnect={askDisconnect} onLeave={leave} />
                 </aside>
               </div>
             )}
 
+            {/* Vista de trader mestre */}
             {panel.step === 'master' && panel.account && panel.masterView && (
               <div className="cp-grid">
                 <div className="cp-main">
@@ -536,7 +578,7 @@ export default function CopyTradePage() {
                       <h2>{panel.masterView.displayName}</h2>
                       <span className={`cp-tag cp-tag--${panel.masterView.active ? 'ok' : 'bad'}`}>{panel.masterView.active ? 'Mestre activo' : 'Mestre inactivo'}</span>
                     </div>
-                    <p className="cp-muted" style={{ marginBottom: 12 }}>
+                    <p className="cp-muted cp-mb">
                       És trader mestre. As operações que abres na tua conta são copiadas pelos teus seguidores.
                     </p>
                     <div className="cp-master-stats">
@@ -544,18 +586,16 @@ export default function CopyTradePage() {
                       <div className="cp-stat"><span>Seguidores</span><strong>{panel.masterView.followers}</strong></div>
                       <div className="cp-stat"><span>Cópias</span><strong>{panel.masterView.copiedTrades}</strong></div>
                     </div>
-                    <div className="cp-kv" style={{ marginTop: 12 }}><span>Última operação</span><span>{ago(panel.masterView.lastTradeAt)}</span></div>
+                    <div className="cp-kv cp-mt"><span>Última operação</span><span>{ago(panel.masterView.lastTradeAt)}</span></div>
                     <div className="cp-kv"><span>Estado da ligação</span><span>{panel.masterView.status}</span></div>
                   </div>
                   {panel.summary && <Kpis s={panel.summary} currency={currency} />}
-                  {panel.recent.length > 0 && (
-                    <div className="card cp-block">
-                      <div className="cp-block-title"><h2>Últimas cópias</h2></div>
-                      <Trades items={panel.recent} currency={currency} />
-                    </div>
-                  )}
+                  <HistoryBlock trades={panel.recent} currency={currency} />
                 </div>
-                <aside className="cp-side"><AccountBlock account={panel.account} /></aside>
+                <aside className="cp-side">
+                  <AccountBlock account={panel.account} />
+                  <ActionsBlock onLeave={leave} />
+                </aside>
               </div>
             )}
           </>
