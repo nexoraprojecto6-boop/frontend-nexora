@@ -5,6 +5,7 @@ import { useLoader } from '../context/LoaderContext'
 import { api, DerivTokenExpiredError } from '../lib/api'
 import type { AdminStats, AdminUserRow, MarkupStatisticsData } from '../lib/api'
 import type { AdminNotification } from '../lib/types'
+import AdminCopyPanel from '../components/AdminCopyPanel'
 
 type Tab = 'todos' | 'nao_verificados' | 'bloqueados' | 'online' | 'novos_hoje' | 'inativos'
 type CommissionFilterMode = 'mes' | 'intervalo'
@@ -351,6 +352,9 @@ export default function AdminPage() {
             <StatCard label="Nunca entraram" value={stats.neverLoggedIn} />
           </div>
         )}
+
+        {/* ═══════════════ Copy Trade (traders mestre) ═══════════════ */}
+        <AdminCopyPanel />
 
         {/* ═══════════════ Notificações (broadcast) ═══════════════ */}
         <div className="card" style={{ padding: 0, marginBottom: 20, overflow: 'hidden' }}>
