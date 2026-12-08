@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react'
 import { TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash, TbShieldCheck } from 'react-icons/tb'
 import { api } from '../lib/api'
 import type { AdminCopyMaster, AdminCopyCandidate } from '../lib/api'
-import AdminSystemPanel from '../pages/AdminSystemPanel'
 import '../styles/copy.css'
 
 const errText = (e: unknown, f: string) => (e instanceof Error && e.message ? e.message : f)
@@ -65,8 +64,7 @@ export default function AdminCopyPanel() {
   }
 
   return (
-    <>
-      <div className="card cp-desk" style={{ padding: 18, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div className="card cp-desk" style={{ padding: 18, marginBottom: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <strong style={{ color: 'var(--white)', fontSize: 18, flex: 1 }} className="cp-title"><TbShieldCheck size={22} /> Mesa de Copy Trade</strong>
           <button className="btn-ghost" style={{ padding: '8px 12px' }} onClick={load} disabled={loading}><TbRefresh size={16} /> Actualizar</button>
@@ -111,10 +109,7 @@ export default function AdminCopyPanel() {
         </div>
 
         {modal && <MasterForm master={modal.master} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />}
-      </div>
-
-      <AdminSystemPanel />
-    </>
+    </div>
   )
 }
 
