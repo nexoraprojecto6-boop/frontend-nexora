@@ -51,6 +51,7 @@ export interface CopyPanel {
     accountId: string; accountType: string; currency: string; balance: number | null
     patLast4: string; patStatus: 'valid' | 'invalid'
   } | null
+  accountOptions?: Array<CopyAccountOption & { balance: number | null }> | null
   following: {
     master: CopyMasterCard; masterAvailable: boolean; stakeMode: 'mirror' | 'fixed'
     stake: number | null; since: number; waitingFirstCopy: boolean
@@ -316,6 +317,9 @@ export const api = {
   },
   async saveCopyPat(token: string, accountId?: string): Promise<{ success: boolean }> {
     return copyRequest('/api/copy/pat', send('POST', { token, accountId }))
+  },
+  async switchCopyAccount(accountId: string): Promise<{ success: boolean }> {
+    return copyRequest('/api/copy/account', send('POST', { accountId }))
   },
   async deleteCopyPat(): Promise<{ success: boolean }> {
     return copyRequest('/api/copy/pat', send('DELETE'))
