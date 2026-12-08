@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import './lib/globalLoader'
 import './styles/index.css'
 import App from './App'
 import './styles/theme.css' // depois do App, para ter prioridade
