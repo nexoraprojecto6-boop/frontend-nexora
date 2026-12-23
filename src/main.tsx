@@ -4,6 +4,7 @@ import './styles/index.css'
 import App from './App'
 import './styles/theme.css' // depois do App, para ter prioridade
 import { startBackendKeepAlive } from './lib/wake'
+import { startTranslation } from './lib/translate'
 
 const fonts = document.createElement('link')
 fonts.rel = 'stylesheet'
@@ -11,6 +12,7 @@ fonts.href = 'https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..12
 document.head.appendChild(fonts)
 
 startBackendKeepAlive()
+startTranslation()
 
 // Sem StrictMode: o duplo arranque abria dois WebSockets.
 createRoot(document.getElementById('root')!).render(<App />)

@@ -48,3 +48,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--blue); }
 
 @media (max-width: 480px) { .cp-desk { padding: 12px !important; } .cp-desk .btn-primary { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+/* Esconde a barra do Google Translate */
+.skiptranslate iframe, #goog-gt-tt { display: none !important; }
+body { top: 0 !important; }

@@ -5,6 +5,7 @@ import { AO, BR, PT, US, ES } from 'country-flag-icons/react/3x2'
 import { useLoader } from '../context/LoaderContext'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
+import { savedFlag, chooseFlag } from '../lib/translate'
 import { inputStyle, labelStyle, errorTextStyle } from '../lib/glass'
 
 // ---------------------------------------------------------------------------
@@ -73,7 +74,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [activeLang, setActiveLang] = useState('ao')
+  const activeLang = savedFlag()
   const [showTerms, setShowTerms] = useState(false)
 
   // Fonte única de verdade para "o que acontece quando há sessão local":
@@ -157,7 +158,7 @@ export default function LoginPage() {
             type="button"
             title={f.label}
             aria-label={f.label}
-            onClick={() => setActiveLang(f.code)}
+            onClick={() => chooseFlag(f.code)}
             style={flagBtnStyle(activeLang === f.code)}
           >
             <f.Flag style={{ width: 20, height: 14, borderRadius: 2, display: 'block' }} />
