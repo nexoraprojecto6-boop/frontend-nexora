@@ -256,6 +256,12 @@ export const api = {
   async getAdminCopyCandidates(): Promise<{ candidates: AdminCopyCandidate[] }> {
     return fetchWithLocalAuth('/api/admin/copy/candidates')
   },
+  async getAdminCopyDemoAccounts(): Promise<{ accounts: { userId: string; email: string; fullName: string; accountId: string }[] }> {
+    return fetchWithLocalAuth('/api/admin/copy/demo-accounts')
+  },
+  async removeCopyDemoAccount(userId: string) {
+    return fetchWithLocalAuth(`/api/admin/copy/demo-accounts/${userId}`, send('DELETE'))
+  },
   async getAdminCopyEngine(): Promise<{ listening: unknown }> {
     return fetchWithLocalAuth('/api/admin/copy/engine')
   },

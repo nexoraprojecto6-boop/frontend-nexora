@@ -29,6 +29,7 @@ export default function AdminCopyPanel() {
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [modal, setModal] = useState<Modal>(null)
+  const [demos, setDemos] = useState<{ userId: string; email: string; fullName: string; accountId: string }[]>([])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -45,6 +46,17 @@ export default function AdminCopyPanel() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  const loadDemos = useCallback(() => {
+    api.getAdminCopyDemoAccounts().then((r) => setDemos(r.accounts)).catch((e) => setError(errText(e, 'Não foi possível carregar as contas demo.')))
+  }, [])
+  useEffect(() => { loadDemos() }, [loadDemos])
+
+  const removeDemo = async (userId: string, name: string) => {
+    if (!window.confirm(`Remover a conta demo de ${name}? Terá de colocar o PAT de novo.`)) return
+    await act(userId, () => api.removeCopyDemoAccount(userId))
+    loadDemos()
+  }
 
   const act = async (id: string, fn: () => Promise<unknown>) => {
     setBusyId(id)
@@ -108,6 +120,15 @@ export default function AdminCopyPanel() {
             </div>
           ))}
         </div>
+
+        <strong style={{ color: 'var(--white)' }}>Contas demo ({demos.length})</strong>
+        {!demos.length && <p className="cp-faint">Nenhum utilizador com conta demo.</p>}
+        {demos.map((d) => (
+          <div key={d.userId} style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span className="cp-faint" style={{ flex: 1, overflowWrap: 'anywhere' }}>{d.fullName || d.email} · {d.email} · {d.accountId}</span>
+            <button className="btn-ghost" disabled={busyId !== null} onClick={() => removeDemo(d.userId, d.fullName || d.email)} style={{ color: 'var(--red-hi)' }}><TbTrash size={15} /> Remover</button>
+          </div>
+        ))}
 
         {modal && <MasterForm master={modal.master} onClose={() => setModal(null)} onDone={() => { setModal(null); load() }} />}
     </div>
