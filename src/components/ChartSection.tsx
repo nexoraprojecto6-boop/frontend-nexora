@@ -7,7 +7,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoChevronDown, IoChevronUp, IoTrendingUp } from 'react-icons/io5'
+import { IoChevronDown, IoChevronUp, IoTrendingUp } from './icons'
 import { useTrading } from '../context/TradingContext'
 
 // Constante de tempo da suavização: ~140 ms = reage rápido ao tick e flui sem saltos

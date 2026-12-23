@@ -5,7 +5,7 @@ import {
   IoSchoolOutline, IoLogoWhatsapp, IoHeadsetOutline, IoVolumeHighOutline, IoVolumeMuteOutline,
   IoNotificationsOutline, IoDocumentTextOutline, IoLogOutOutline, IoShieldCheckmarkOutline,
   IoPersonOutline, IoPulseOutline, IoOpenOutline, IoTrendingUp, IoCopyOutline,
-} from 'react-icons/io5'
+} from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { useLoader } from '../context/LoaderContext'
 import { api } from '../lib/api'

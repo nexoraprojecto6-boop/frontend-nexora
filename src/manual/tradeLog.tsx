@@ -1,3 +1,4 @@
+import { IoClose } from '../components/icons'
 import { useEffect, useRef, useState } from 'react'
 import type { OpenContract } from './manualStore'
 
@@ -83,7 +84,7 @@ export function History({ rows, remove, clear }: { rows: Row[]; remove: (id: num
               <small style={{ display: 'block', color: 'var(--text-faint)' }}>{new Date(r.id).toLocaleString('pt-PT')} · entrada {r.stake.toFixed(2)}</small>
             </span>
             <b className="tabular" style={{ color: r.won ? 'var(--green)' : 'var(--red-hi)' }}>{r.profit >= 0 ? '+' : ''}{r.profit.toFixed(2)}</b>
-            <button className="btn-ghost" style={{ padding: '4px 10px' }} onClick={() => remove(r.id)} aria-label="Apagar este registo">✕</button>
+            <button className="btn-ghost" style={{ padding: '4px 10px' }} onClick={() => remove(r.id)} aria-label="Apagar este registo"><IoClose /></button>
           </div>
         ))}
       </div>

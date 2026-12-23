@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { IoTimeOutline } from 'react-icons/io5'
+import { IoTimeOutline } from './icons'
 import { useTrading } from '../context/TradingContext'
 
 export function Footer() {

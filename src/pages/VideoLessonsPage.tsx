@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { IoChevronBack, IoPlayCircleOutline } from 'react-icons/io5'
+import { IoChevronBack, IoPlayCircleOutline } from '../components/icons'
 
 // ============================================================
 // SINISTRO X — Vídeo-aulas das estratégias

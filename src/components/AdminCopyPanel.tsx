@@ -1,7 +1,7 @@
 // src/components/AdminCopyPanel.tsx — Admin: gestão do Copy Trade (completo)
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash, TbShieldCheck } from 'react-icons/tb'
+import { TbRefresh, TbUserPlus, TbPencil, TbPlayerPause, TbPlayerPlay, TbTrash, TbShieldCheck } from './icons'
 import { api } from '../lib/api'
 import type { AdminCopyMaster, AdminCopyCandidate } from '../lib/api'
 import '../styles/copy.css'

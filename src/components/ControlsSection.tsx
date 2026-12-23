@@ -1,10 +1,11 @@
+import { IoWarningOutline } from './icons'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import {
   IoSwapHorizontal, IoPlay, IoPause, IoInformationCircleOutline,
   IoSettingsOutline, IoClose, IoChevronDown,
-} from 'react-icons/io5'
+} from './icons'
 import { useAuth } from '../context/AuthContext'
 import { useBots } from '../context/BotsContext'
 import {
@@ -203,7 +204,7 @@ function ConfigModal({ bot, onClose, onConfirm }: { bot: CatalogBot; onClose: ()
           <div className="glass-sheet-body" style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
             {riskWarning && (
               <div role="alert" style={{ background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.45)', color: '#f59e0b', borderRadius: 6, padding: '10px 12px', fontSize: 12, lineHeight: 1.45 }}>
-                ⚠️ {riskWarning}
+                <IoWarningOutline /> {riskWarning}
               </div>
             )}
             {Object.entries(configGroups).map(([group, fields]) => (

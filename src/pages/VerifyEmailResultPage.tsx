@@ -1,3 +1,4 @@
+import { IoClose, IoCheckmark } from '../components/icons'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -95,7 +96,7 @@ export default function VerifyEmailResultPage() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'rgba(24,87,255,0.12)', border: '1px solid rgba(24,87,255,0.3)', fontSize: 26,
             }}>
-              ✓
+              <IoCheckmark />
             </div>
             <h1 style={{ fontSize: 21, marginBottom: 10, color: 'var(--text-dim, #e6eaf5)' }}>
               Email verificado!
@@ -116,7 +117,7 @@ export default function VerifyEmailResultPage() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'rgba(233,32,63,0.12)', border: '1px solid rgba(233,32,63,0.3)', fontSize: 26,
             }}>
-              ✕
+              <IoClose />
             </div>
             <h1 style={{ fontSize: 21, marginBottom: 10, color: 'var(--text-dim, #e6eaf5)' }}>
               Não foi possível verificar

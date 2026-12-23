@@ -1,3 +1,4 @@
+import { IoClose } from '../components/icons'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -687,7 +688,7 @@ export default function AdminPage() {
             <div className="card" style={{ overflow: 'hidden' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border)' }}>
                 <p style={{ color: 'var(--white)', fontWeight: 700, fontSize: 15 }}>Detalhes do utilizador</p>
-                <button onClick={() => setSelectedUser(null)} className="btn-ghost" style={{ width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>✕</button>
+                <button onClick={() => setSelectedUser(null)} className="btn-ghost" style={{ width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IoClose /></button>
               </div>
 
               <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>

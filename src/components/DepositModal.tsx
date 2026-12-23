@@ -1,3 +1,4 @@
+import { IoClose } from './icons'
 import { useEffect } from 'react'
 
 interface DepositModalProps {
@@ -63,7 +64,7 @@ export function DepositModal({ open, onClose }: DepositModalProps) {
             border: 'none', cursor: 'pointer', fontSize: 13,
           }}
         >
-          ✕
+          <IoClose />
         </button>
 
         <h2 style={{

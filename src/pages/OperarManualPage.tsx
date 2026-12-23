@@ -22,7 +22,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { IoArrowBack, IoSwapHorizontal, IoChevronDown, IoCheckmark, IoClose } from 'react-icons/io5'
+import { IoArrowBack, IoSwapHorizontal, IoChevronDown, IoCheckmark, IoClose } from '../components/icons'
 import { BotsProvider, useBots } from '../context/BotsContext'
 import { useTrading } from '../context/TradingContext'
 import { useAuth } from '../context/AuthContext'

@@ -1,3 +1,4 @@
+import { IoClose } from './icons'
 import { useState, ReactNode } from 'react'
 import { GLASS_REFLECT_CSS } from '../lib/glass'
 
@@ -134,7 +135,7 @@ export default function NotificationCenterFloating({
                   </button>
                 )}
                 <button onClick={() => setIsOpen(false)} style={{ fontSize: 18, color: 'var(--text-faint)', lineHeight: 1 }}>
-                  ✕
+                  <IoClose />
                 </button>
               </div>
             </div>

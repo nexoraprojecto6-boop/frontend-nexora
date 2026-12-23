@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoNotifications, IoMenu, IoWalletOutline } from 'react-icons/io5'
+import { IoNotifications, IoMenu, IoWalletOutline } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { BotsProvider } from '../context/BotsContext'
 import { ChartSection } from '../components/ChartSection'

@@ -1,3 +1,4 @@
+import { IoClose } from './icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useBots } from '../context/BotsContext'
 
@@ -121,7 +122,7 @@ export function NotificationBar() {
         className="glass-banner-close"
         aria-label="Fechar"
         style={{ flexShrink: 0 }}
-      >✕</button>
+      ><IoClose /></button>
     </div>
   )
 }

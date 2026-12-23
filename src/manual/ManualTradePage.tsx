@@ -6,7 +6,7 @@
 // ============================================================
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoChevronBack, IoAdd, IoRemove } from 'react-icons/io5'
+import { IoChevronBack, IoAdd, IoRemove } from '../components/icons'
 import { BotsProvider } from '../context/BotsContext'
 import { useTrading } from '../context/TradingContext'
 import { useAuth } from '../context/AuthContext'

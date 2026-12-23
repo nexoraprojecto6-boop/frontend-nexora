@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { IoOpenOutline, IoMailOutline, IoLockClosedOutline } from 'react-icons/io5'
+import { IoOpenOutline, IoMailOutline, IoLockClosedOutline } from '../components/icons'
 import { AO, BR, PT, US, ES } from 'country-flag-icons/react/3x2'
 import { useLoader } from '../context/LoaderContext'
 import { useAuth } from '../context/AuthContext'

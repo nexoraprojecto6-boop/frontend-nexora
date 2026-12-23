@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IoTrashOutline, IoTrendingUp, IoDocumentTextOutline, IoNotificationsOutline } from 'react-icons/io5'
+import { IoTrashOutline, IoTrendingUp, IoDocumentTextOutline, IoNotificationsOutline } from './icons'
 import { useBots } from '../context/BotsContext'
 import { useTrading } from '../context/TradingContext'
 import type { TradeRecord } from '../context/BotsContext'

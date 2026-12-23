@@ -7,9 +7,9 @@ let blocks = 0
 const style = document.createElement('style')
 style.textContent = `
 #gl-bar{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:99999;display:none;pointer-events:none;
- background:linear-gradient(90deg,transparent,#d9b871,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:gl-slide 1s linear infinite}
+ background:linear-gradient(90deg,transparent,#f1f2f4,transparent);background-size:50% 100%;background-repeat:no-repeat;animation:gl-slide 1s linear infinite}
 #gl-block{position:fixed;inset:0;z-index:99998;display:none;place-items:center;background:rgba(4,8,15,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#gl-block i{width:44px;height:44px;border-radius:50%;border:3px solid rgba(217,184,113,.2);border-top-color:#d9b871;animation:gl-spin .8s linear infinite}
+#gl-block i{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#f1f2f4;animation:gl-spin .8s linear infinite}
 @keyframes gl-slide{from{background-position:-100% 0}to{background-position:200% 0}}
 @keyframes gl-spin{to{transform:rotate(360deg)}}`
 const bar = document.createElement('div')

@@ -1,3 +1,4 @@
+import { IoMailOutline } from '../components/icons'
 import { useState } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import { api } from '../lib/api'
@@ -38,7 +39,7 @@ export default function VerifyPendingPage() {
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: 'rgba(24,87,255,0.12)', border: '1px solid rgba(24,87,255,0.3)', fontSize: 26,
         }}>
-          ✉️
+          <IoMailOutline />
         </div>
 
         <h1 style={{ fontSize: 21, marginBottom: 10, color: 'var(--text-dim, #e6eaf5)' }}>
@@ -57,7 +58,7 @@ export default function VerifyPendingPage() {
           className="btn-primary"
           style={{ width: '100%', marginBottom: 12, opacity: !email ? 0.5 : 1 }}
         >
-          {isResending ? 'A reenviar...' : resent ? 'Email reenviado ✓' : 'Reenviar email de verificação'}
+          {isResending ? 'A reenviar...' : resent ? 'Email reenviado' : 'Reenviar email de verificação'}
         </button>
 
         {error && <p style={{ color: '#ff6b7a', fontSize: 12.5, marginBottom: 12 }}>{error}</p>}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { IoHardwareChipOutline, IoCopyOutline, IoTrendingUp } from 'react-icons/io5'
+import { IoHardwareChipOutline, IoCopyOutline, IoTrendingUp } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import type { AppMode } from '../lib/api'

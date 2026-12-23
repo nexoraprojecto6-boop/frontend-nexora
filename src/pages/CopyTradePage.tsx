@@ -12,7 +12,7 @@ import {
   IoRefresh, IoSwapHorizontalOutline, IoLogOutOutline, IoKeyOutline, IoTrashOutline,
   IoStopCircleOutline, IoUnlinkOutline, IoEyeOutline,
   IoInformationCircleOutline, IoCheckmarkCircleOutline, IoWarningOutline, IoCloseCircleOutline,
-} from 'react-icons/io5'
+} from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { api, CopyApiError, HttpError } from '../lib/api'
 import type { CopyPanel, CopyMasterCard, CopyTrade, CopyAccountOption } from '../lib/api'
